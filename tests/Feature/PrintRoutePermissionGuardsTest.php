@@ -734,11 +734,11 @@ class PrintRoutePermissionGuardsTest extends TestCase
             return $this->actingAs($user)->get(route('print.po-material', ['id' => $record->id]))->assertSuccessful()->getContent();
         };
 
-        $this->assertStringContainsString('100 PCS', $cetak('pcs'));
-        $this->assertStringContainsString('100 IKAT', $cetak('ikat'));
+        $this->assertMatchesRegularExpression('/>100<\/td>\s*<td[^>]*>PCS<\/td>/', $cetak('pcs'));
+        $this->assertMatchesRegularExpression('/>100<\/td>\s*<td[^>]*>IKAT<\/td>/', $cetak('ikat'));
 
         $karton = $cetak('Karton');
-        $this->assertStringContainsString('100 IKAT', $karton);
+        $this->assertMatchesRegularExpression('/>100<\/td>\s*<td[^>]*>IKAT<\/td>/', $karton);
         $this->assertStringNotContainsString('KARTON', $karton);
     }
 }
