@@ -38,7 +38,7 @@ class EditUser extends EditRecord
             return;
         }
 
-        if ($this->record->id === $user->id) {
+        if ($this->record->id === $user->id && ! $user->isOwner()) {
             return;
         }
 

@@ -89,6 +89,30 @@ class UserPermissionEscalationTest extends TestCase
         $this->assertFalse($this->sectionVisible($self, $self));
     }
 
+    /** @test */
+    public function an_owner_can_see_and_save_permissions_on_their_own_account_but_a_non_owner_cannot(): void
+    {
+        $owner = $this->makeActor(['manage_user_permissions']);
+        $owner->forceFill(['is_owner' => true])->save();
+
+        $this->assertTrue($this->sectionVisible($owner, $owner));
+
+        $add = Permission::firstOrCreate(['name' => 'test_probe_permission'], ['module_name' => 'Test', 'description' => 'x']);
+
+        Livewire::actingAs($owner->fresh())
+            ->test(EditUser::class, ['record' => $owner->getRouteKey()])
+            ->fillForm(['permissions_Test' => [$add->id]])
+            ->call('save');
+
+        $this->assertTrue($owner->fresh()->hasPermission('test_probe_permission'));
+
+        // Tanpa penanda owner tetap ditolak, dan penanda tidak bisa diisi massal.
+        $biasa = $this->makeActor(['manage_user_permissions']);
+        $this->assertFalse($this->sectionVisible($biasa, $biasa));
+        $biasa->update(['is_owner' => true]);
+        $this->assertFalse($biasa->fresh()->isOwner());
+    }
+
     private function sectionVisible(User $actor, User $record): bool
     {
         $form = Livewire::actingAs($actor->fresh())
