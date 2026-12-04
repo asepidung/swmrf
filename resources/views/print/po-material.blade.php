@@ -262,15 +262,22 @@
             </div>
         </div>
 
+        @php
+            // Kolom catatan item dan kotak catatan umum hanya dicetak bila ada isinya (hemat tempat).
+            $adaCatatanItem = $record->items->contains(fn ($i) => filled($i->note));
+        @endphp
         <table>
             <thead>
                 <tr>
                     <th width="5%">No</th>
                     <th width="30%">Material Name</th>
-                    <th width="10%">Qty</th>
+                    <th width="8%">Qty</th>
+                    <th width="8%">Satuan</th>
                     <th width="15%">Unit Price</th>
                     <th width="20%">Total</th>
+                    @if($adaCatatanItem)
                     <th width="20%">Item Note</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -283,10 +290,13 @@
                         $satuan = strtoupper(trim((string) ($item->material->unit->name ?? '')));
                         $satuan = $satuan === 'KARTON' ? 'IKAT' : $satuan;
                     @endphp
-                    <td class="text-center">{{ number_format($item->qty, 0, ',', '.') }} {{ $satuan }}</td>
+                    <td class="text-center">{{ number_format($item->qty, 0, ',', '.') }}</td>
+                    <td class="text-center">{{ $satuan }}</td>
                     <td class="text-right">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($item->subtotal ?? ($item->qty * $item->price), 0, ',', '.') }}</td>
+                    @if($adaCatatanItem)
                     <td>{{ $item->note ?? '-' }}</td>
+                    @endif
                 </tr>
                 @endforeach
             </tbody>
@@ -294,10 +304,12 @@
 
         <div class="footer-container">
             <div class="note-section">
+                @if(filled($record->note))
                 <strong>General Notes:</strong>
                 <div class="note-box">
-                    {{ $record->note ?? 'Tidak ada catatan tambahan.' }}
+                    {{ $record->note }}
                 </div>
+                @endif
             </div>
             
                         <div style="width: 300px; margin-top: 10px;">
