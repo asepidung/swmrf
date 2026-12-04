@@ -720,4 +720,25 @@ class PrintRoutePermissionGuardsTest extends TestCase
         // sales-return.label/.pdf ditutup di langkah 5.
         $this->assertSame(38 - count($pengecualian), $diperiksa, 'Jumlah route yang benar-benar diperiksa tidak sesuai dugaan -- periksa apakah ada route baru yang perlu ditangani atau dikecualikan secara sadar.');
     }
+
+    /** @test */
+    public function the_po_material_print_shows_each_items_unit_and_prints_karton_as_ikat(): void
+    {
+        $record = $this->purchaseMaterial();
+
+        $cetak = function (string $namaSatuan) use ($record): string {
+            $unit = \App\Models\MaterialUnit::firstOrCreate(['name' => $namaSatuan]);
+            $this->material->update(['material_unit_id' => $unit->id]);
+            $user = $this->grant($this->employee(), 'view_purchase_materials');
+
+            return $this->actingAs($user)->get(route('print.po-material', ['id' => $record->id]))->assertSuccessful()->getContent();
+        };
+
+        $this->assertStringContainsString('100 PCS', $cetak('pcs'));
+        $this->assertStringContainsString('100 IKAT', $cetak('ikat'));
+
+        $karton = $cetak('Karton');
+        $this->assertStringContainsString('100 IKAT', $karton);
+        $this->assertStringNotContainsString('KARTON', $karton);
+    }
 }

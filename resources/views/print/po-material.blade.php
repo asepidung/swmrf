@@ -278,7 +278,12 @@
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
                     <td>{{ $item->material->name ?? '-' }}</td>
-                    <td class="text-center">{{ number_format($item->qty, 0, ',', '.') }}</td>
+                    @php
+                        // Satuan tampil apa adanya (PCS = pcs, IKAT = ikat); satuan KARTON dicetak sebagai IKAT (keputusan Ayah).
+                        $satuan = strtoupper(trim((string) ($item->material->unit->name ?? '')));
+                        $satuan = $satuan === 'KARTON' ? 'IKAT' : $satuan;
+                    @endphp
+                    <td class="text-center">{{ number_format($item->qty, 0, ',', '.') }} {{ $satuan }}</td>
                     <td class="text-right">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($item->subtotal ?? ($item->qty * $item->price), 0, ',', '.') }}</td>
                     <td>{{ $item->note ?? '-' }}</td>
