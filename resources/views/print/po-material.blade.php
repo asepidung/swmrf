@@ -264,7 +264,9 @@
 
         @php
             // Kolom catatan item dan kotak catatan umum hanya dicetak bila ada isinya (hemat tempat).
-            $adaCatatanItem = $record->items->contains(fn ($i) => filled($i->note));
+            // Item PO tidak menyimpan catatan sendiri: catatan ada di baris request (MR) asal PO.
+            $catatanItem = $record->materialRequisition?->items?->pluck('note', 'material_id') ?? collect();
+            $adaCatatanItem = $catatanItem->contains(fn ($n) => filled($n));
         @endphp
         <table>
             <thead>
@@ -295,7 +297,7 @@
                     <td class="text-right">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
                     <td class="text-right">Rp {{ number_format($item->subtotal ?? ($item->qty * $item->price), 0, ',', '.') }}</td>
                     @if($adaCatatanItem)
-                    <td>{{ $item->note ?? '-' }}</td>
+                    <td>{{ filled($catatanItem[$item->material_id] ?? null) ? $catatanItem[$item->material_id] : '-' }}</td>
                     @endif
                 </tr>
                 @endforeach

@@ -741,4 +741,23 @@ class PrintRoutePermissionGuardsTest extends TestCase
         $this->assertMatchesRegularExpression('/>100<\/td>\s*<td[^>]*>IKAT<\/td>/', $karton);
         $this->assertStringNotContainsString('KARTON', $karton);
     }
+    /** @test */
+    public function the_po_material_print_shows_item_notes_from_the_request_and_hides_empty_note_areas(): void
+    {
+        $record = $this->purchaseMaterial();
+        $user = $this->grant($this->employee(), 'view_purchase_materials');
+        $url = route('print.po-material', ['id' => $record->id]);
+
+        $kosong = $this->actingAs($user)->get($url)->assertSuccessful()->getContent();
+        $this->assertStringNotContainsString('Item Note', $kosong);
+        $this->assertStringNotContainsString('General Notes', $kosong);
+
+        $record->materialRequisition->items()->update(['note' => 'Kirim pagi hari']);
+        $record->update(['note' => 'Mohon cepat']);
+
+        $isi = $this->actingAs($user)->get($url)->assertSuccessful()->getContent();
+        $this->assertStringContainsString('Item Note', $isi);
+        $this->assertStringContainsString('Kirim pagi hari', $isi);
+        $this->assertStringContainsString('General Notes', $isi);
+    }
 }
