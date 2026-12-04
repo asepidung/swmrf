@@ -54,6 +54,7 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'is_owner' => 'boolean',
         ];
     }
 
@@ -95,6 +96,17 @@ class User extends Authenticatable implements FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return $this->is_active;
+    }
+
+    /**
+     * Pemilik perusahaan. Satu-satunya yang boleh mengubah hak akses akunnya
+     * sendiri (keputusan Ayah, 4 Desember 2026). Sengaja BUKAN kolom yang bisa
+     * diisi massal (tidak ada di $fillable): ditandai lewat migrasi/perintah
+     * saja, tidak bisa lewat form.
+     */
+    public function isOwner(): bool
+    {
+        return (bool) $this->is_owner;
     }
 
     /**

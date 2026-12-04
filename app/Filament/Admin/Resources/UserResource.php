@@ -90,14 +90,14 @@ class UserResource extends Resource
                      * terpisah, tidak diberikan otomatis ke siapa pun -- lihat
                      * migrasi `2026_09_15_100000_...` dan `tertunda.md` §G),
                      * dan disembunyikan sama sekali saat mengedit AKUN
-                     * SENDIRI -- tidak peduli izinnya apa.
+                     * SENDIRI -- kecuali untuk Owner (`is_owner`).
                      */
                     ->visible(function (?User $record): bool {
                         if (! auth()->user()?->hasPermission('manage_user_permissions')) {
                             return false;
                         }
 
-                        return ! $record || $record->id !== auth()->id();
+                        return ! $record || $record->id !== auth()->id() || auth()->user()->isOwner();
                     })
                     ->schema([
                         // Dikelompokkan ke TAB mengikuti grup sidebar.
