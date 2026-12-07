@@ -15,6 +15,8 @@ class MaterialRequisitionItem extends Model
         'price',
         'subtotal',
         'note',
+        'pcs_qty',
+        'pcs_price',
     ];
 
     
@@ -28,6 +30,12 @@ class MaterialRequisitionItem extends Model
         return $this->belongsTo(Material::class, 'material_id');
     }
     
+    /** Baris ini diisi per pcs (qty/price tetap tersimpan dalam satuan beli). */
+    public function dipesanPerPcs(): bool
+    {
+        return $this->pcs_qty !== null;
+    }
+
     public function material()
     {
         return $this->belongsTo(Material::class, 'material_id');

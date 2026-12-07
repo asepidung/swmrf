@@ -59,13 +59,7 @@ class ReviewMaterialRequisition extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['items'] = $this->record->items->mapWithKeys(function ($item) {
-            return [(string) \Illuminate\Support\Str::uuid() => [
-                'material_id' => $item->material_id,
-                'qty' => number_format((int) $item->qty, 0, ',', '.'),
-                'price' => number_format((float) $item->price, 0, ',', '.'),
-                'item_total' => (float) ($item->qty * $item->price),
-                'note' => $item->note,
-            ]];
+            return [(string) \Illuminate\Support\Str::uuid() => MaterialRequisitionResource::itemFormState($item, true)];
         })->toArray();
         return $data;
     }
@@ -93,18 +87,8 @@ class ReviewMaterialRequisition extends EditRecord
         $this->record->items()->delete();
         foreach ($this->itemsData as $item) {
             if (!empty($item['material_id'])) {
-                // WAJIB di-parse: input qty dan price kini menampilkan pemisah
-                // ribuan ("250.000"), dan bila disimpan mentah akan terbaca 250.
-                $qty = MaterialRequisitionResource::parseNumber($item['qty'] ?? 0);
-                $price = MaterialRequisitionResource::parseNumber($item['price'] ?? 0);
-
-                $this->record->items()->create([
-                    'material_id' => $item['material_id'],
-                    'qty' => $qty,
-                    'price' => $price,
-                    'subtotal' => $qty * $price,
-                    'note' => $item['note'] ?? null,
-                ]);
+                // Satu aturan simpan untuk semua halaman (termasuk baris yang diisi per pcs).
+                $this->record->items()->create(MaterialRequisitionResource::itemAttributes($item));
             }
         }
         $this->record->updateTotalAmount();

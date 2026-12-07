@@ -267,6 +267,9 @@
             // Item PO tidak menyimpan catatan sendiri: catatan ada di baris request (MR) asal PO.
             $catatanItem = $record->materialRequisition?->items?->pluck('note', 'material_id') ?? collect();
             $adaCatatanItem = $catatanItem->contains(fn ($n) => filled($n));
+            // Baris yang di request diisi per PCS dicetak per PCS ke supplier (Ayah, 7 Desember 2026).
+            $barisRequest = $record->materialRequisition?->items?->keyBy('material_id') ?? collect();
+            $rupiah = fn ($n) => number_format((float) $n, fmod((float) $n, 1.0) == 0.0 ? 0 : 2, ',', '.');
         @endphp
         <table>
             <thead>
@@ -291,10 +294,12 @@
                         // Satuan tampil apa adanya (PCS = pcs, IKAT = ikat); satuan KARTON dicetak sebagai IKAT (keputusan Ayah).
                         $satuan = strtoupper(trim((string) ($item->material->unit->name ?? '')));
                         $satuan = $satuan === 'KARTON' ? 'IKAT' : $satuan;
+                        $req = $barisRequest[$item->material_id] ?? null;
+                        $perPcs = $req && $req->dipesanPerPcs() && (float) $req->qty === (float) $item->qty;
                     @endphp
-                    <td class="text-center">{{ number_format($item->qty, 0, ',', '.') }}</td>
-                    <td class="text-center">{{ $satuan }}</td>
-                    <td class="text-right">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                    <td class="text-center">{{ number_format($perPcs ? $req->pcs_qty : $item->qty, 0, ',', '.') }}</td>
+                    <td class="text-center">{{ $perPcs ? 'PCS' : $satuan }}</td>
+                    <td class="text-right">Rp {{ $rupiah($perPcs ? $req->pcs_price : $item->price) }}</td>
                     <td class="text-right">Rp {{ number_format($item->subtotal ?? ($item->qty * $item->price), 0, ',', '.') }}</td>
                     @if($adaCatatanItem)
                     <td>{{ filled($catatanItem[$item->material_id] ?? null) ? $catatanItem[$item->material_id] : '-' }}</td>
