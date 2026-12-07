@@ -48,7 +48,8 @@ class PurchaseCattleResource extends Resource
                     // pola sama MaterialRequisitionResource.
                     \App\Filament\Support\MasterSelect::supplier('supplier_id')
                         ->required()
-                        ->autofocus()
+                        // Hanya saat membuat: di halaman edit, autofocus membuka daftar pilihan sendiri.
+                        ->autofocus(fn (string $operation): bool => $operation === 'create')
                         ->label(__('Supplier')),
                     Forms\Components\DatePicker::make('shipping_date')
                         ->required()
