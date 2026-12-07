@@ -82,7 +82,7 @@ class MaterialResource extends Resource
                             ->createOptionAction(\App\Filament\Support\QuickCreate::action('materialUnit')),
                         Forms\Components\TextInput::make('content_per_unit')
                             ->label(fn() => __('Content per Unit'))
-                            ->helperText(__('How many usage units (e.g. pcs) one purchase unit holds. Example: 1 Box of plastic holds 1,000 pcs, so enter 1000. Only used to value waste; purchasing and stock stay in the purchase unit.'))
+                            ->helperText(__('How many usage units (e.g. pcs) one purchase unit holds. Example: 1 Box of plastic holds 1,000 pcs, so enter 1000. Used to value waste and when a request is filled per pcs; stock and receiving stay in the purchase unit.'))
                             ->numeric()
                             ->integer()
                             ->minValue(1)

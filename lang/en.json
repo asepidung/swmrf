@@ -1762,7 +1762,6 @@
     "Edit Bill of Material": "Edit Bill of Material",
     "Create Bill of Material": "Create Bill of Material",
     "Content per Unit": "Content per Unit",
-    "How many usage units (e.g. pcs) one purchase unit holds. Example: 1 Box of plastic holds 1,000 pcs, so enter 1000. Only used to value waste; purchasing and stock stay in the purchase unit.": "How many usage units (e.g. pcs) one purchase unit holds. Example: 1 Box of plastic holds 1,000 pcs, so enter 1000. Only used to value waste; purchasing and stock stay in the purchase unit.",
     "Usage per BOM": "Usage per BOM",
     "Calculated automatically from the BOM and the labels of this document. Read-only; it does not change material stock.": "Calculated automatically from the BOM and the labels of this document. Read-only; it does not change material stock.",
     "No material usage according to the BOM.": "No material usage according to the BOM.",
@@ -2049,5 +2048,9 @@
     "Cancel down payment": "Cancel down payment",
     "The down payment is already used by an invoice and cannot be cancelled.": "The down payment is already used by an invoice and cannot be cancelled.",
     "Down payment cancelled": "Down payment cancelled",
-    "This invoice already has a payment and cannot be edited. Cancel the payment first to correct it.": "This invoice already has a payment and cannot be edited. Cancel the payment first to correct it."
+    "This invoice already has a payment and cannot be edited. Cancel the payment first to correct it.": "This invoice already has a payment and cannot be edited. Cancel the payment first to correct it.",
+    "How many usage units (e.g. pcs) one purchase unit holds. Example: 1 Box of plastic holds 1,000 pcs, so enter 1000. Used to value waste and when a request is filled per pcs; stock and receiving stay in the purchase unit.": "How many usage units (e.g. pcs) one purchase unit holds. Example: 1 Box of plastic holds 1,000 pcs, so enter 1000. Used to value waste and when a request is filled per pcs; stock and receiving stay in the purchase unit.",
+    "Fill per": "Fill per",
+    "Pcs must be a multiple of :content (one :unit).": "Pcs must be a multiple of :content (one :unit).",
+    "1 :unit = :content pcs": "1 :unit = :content pcs"
 }

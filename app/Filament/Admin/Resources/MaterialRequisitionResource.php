@@ -65,6 +65,90 @@ class MaterialRequisitionResource extends Resource
         };
     }
 
+    /** Isi satu satuan beli dalam pcs (`content_per_unit`); 1 bila tidak diketahui. */
+    public static function isiPerSatuan($materialId): int
+    {
+        if (blank($materialId)) {
+            return 1;
+        }
+
+        return max(1, (int) (\App\Models\Material::find($materialId)?->content_per_unit ?? 1));
+    }
+
+    /** Pilihan "isi per pcs" hanya masuk akal bila satu satuan beli berisi lebih dari 1 pcs. */
+    public static function bisaPerPcs($materialId): bool
+    {
+        return self::isiPerSatuan($materialId) > 1;
+    }
+
+    /**
+     * Jumlah pcs wajib habis dibagi isi per satuan beli (keputusan Ayah,
+     * 7 Desember 2026): stok, GR, dan hutang tetap di satuan beli dan tidak
+     * mengenal setengah ikat.
+     */
+    public static function aturanKelipatanIsi(Forms\Get $get): \Closure
+    {
+        return function (string $attribute, $value, \Closure $fail) use ($get): void {
+            if ($get('order_unit') !== 'pcs') {
+                return;
+            }
+
+            $isi = self::isiPerSatuan($get('material_id'));
+            $pcs = (int) self::parseNumber($value);
+
+            if ($isi > 1 && $pcs > 0 && $pcs % $isi !== 0) {
+                $fail(__('Pcs must be a multiple of :content (one :unit).', [
+                    'content' => $isi,
+                    'unit' => \App\Models\Material::find($get('material_id'))?->unit?->name ?? '',
+                ]));
+            }
+        };
+    }
+
+    /**
+     * Isi form -> kolom baris request. Satu tempat untuk keempat halaman
+     * (buat, ubah, review, approve finance).
+     *
+     * Baris per pcs disimpan dalam SATUAN BELI (qty = pcs / isi, harga =
+     * harga pcs x isi; subtotalnya sama persis), plus pcs-nya untuk tampilan
+     * dan cetak PO.
+     */
+    public static function itemAttributes(array $item): array
+    {
+        $qty = self::parseNumber($item['qty'] ?? 0);
+        $price = self::parseNumber($item['price'] ?? 0);
+        $isi = self::isiPerSatuan($item['material_id'] ?? null);
+        $perPcs = ($item['order_unit'] ?? null) === 'pcs' && $isi > 1;
+
+        return [
+            'material_id' => $item['material_id'],
+            'qty' => $perPcs ? intdiv((int) $qty, $isi) : $qty,
+            'price' => $perPcs ? $price * $isi : $price,
+            'subtotal' => $qty * $price,
+            'note' => $item['note'] ?? null,
+            'pcs_qty' => $perPcs ? (int) $qty : null,
+            'pcs_price' => $perPcs ? $price : null,
+        ];
+    }
+
+    /** Baris request -> isi form, menampilkan kembali apa yang diketik (pcs atau satuan beli). */
+    public static function itemFormState(\App\Models\MaterialRequisitionItem $item, bool $berformat = true): array
+    {
+        $perPcs = $item->dipesanPerPcs();
+        $qty = $perPcs ? (int) $item->pcs_qty : (float) $item->qty;
+        $price = $perPcs ? (float) $item->pcs_price : (float) $item->price;
+        $fmt = fn (float $n): string => number_format($n, 0, ',', '.');
+
+        return [
+            'material_id' => $item->material_id,
+            'order_unit' => $perPcs ? 'pcs' : 'unit',
+            'qty' => $berformat ? $fmt($qty) : $qty,
+            'price' => $berformat ? $fmt($price) : $price,
+            'item_total' => $berformat ? $fmt($qty * $price) : $qty * $price,
+            'note' => $item->note,
+        ];
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -168,7 +252,10 @@ class MaterialRequisitionResource extends Resource
                             ->schema([
                                 Forms\Components\Placeholder::make('col_material')
                                     ->label(fn() => __('Material'))
-                                    ->columnSpan(['default' => 1, 'lg' => fn ($livewire) => ($livewire instanceof \Filament\Resources\Pages\CreateRecord || $livewire instanceof \Filament\Resources\Pages\EditRecord) ? 5 : 4]),
+                                    ->columnSpan(['default' => 1, 'lg' => fn ($livewire) => ($livewire instanceof \Filament\Resources\Pages\CreateRecord || $livewire instanceof \Filament\Resources\Pages\EditRecord) ? 4 : 3]),
+                                Forms\Components\Placeholder::make('col_order_unit')
+                                    ->label(fn() => __('Fill per'))
+                                    ->columnSpan(['default' => 1, 'lg' => 1]),
                                 Forms\Components\Placeholder::make('col_qty')
                                     ->label(fn() => __('Qty'))
                                     ->columnSpan(['default' => 1, 'lg' => 2]),
@@ -204,16 +291,46 @@ class MaterialRequisitionResource extends Resource
                                     ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                                     ->distinct()
                                     ->validationMessages(['distinct' => __('This item is already in the list.')])
-                                    ->columnSpan(['default' => 1, 'lg' => fn ($livewire) => ($livewire instanceof \Filament\Resources\Pages\CreateRecord || $livewire instanceof \Filament\Resources\Pages\EditRecord) ? 5 : 4])
+                                    ->columnSpan(['default' => 1, 'lg' => fn ($livewire) => ($livewire instanceof \Filament\Resources\Pages\CreateRecord || $livewire instanceof \Filament\Resources\Pages\EditRecord) ? 4 : 3])
                                     ->live(),
+
+                                // Isi per satuan beli (IKAT/BOX) atau per PCS -- Ayah, 7 Desember 2026.
+                                Forms\Components\Select::make('order_unit')
+                                    ->hiddenLabel()
+                                    ->options(fn (Forms\Get $get): array => [
+                                        'unit' => \App\Models\Material::find($get('material_id'))?->unit?->name ?? __('Unit'),
+                                        'pcs' => 'PCS',
+                                    ])
+                                    ->default('unit')
+                                    ->selectablePlaceholder(false)
+                                    ->live()
+                                    ->visible(fn (Forms\Get $get): bool => self::bisaPerPcs($get('material_id')))
+                                    ->columnSpan(['default' => 1, 'lg' => 1]),
 
                                 Forms\Components\TextInput::make('qty')
                                     ->required()
-                                    ->rules([fn (): \Closure => self::aturanQtyBulat()])
+                                    ->rules([fn (): \Closure => self::aturanQtyBulat(), fn (Forms\Get $get): \Closure => self::aturanKelipatanIsi($get)])
+                                    ->live(onBlur: true)
+                                    ->helperText(function (Forms\Get $get): ?string {
+                                        if ($get('order_unit') !== 'pcs' || ! self::bisaPerPcs($get('material_id'))) {
+                                            return null;
+                                        }
+
+                                        $isi = self::isiPerSatuan($get('material_id'));
+                                        $pcs = (int) self::parseNumber($get('qty'));
+                                        $satuan = \App\Models\Material::find($get('material_id'))?->unit?->name ?? '';
+
+                                        return $pcs > 0 && $pcs % $isi === 0
+                                            ? '= '.number_format(intdiv($pcs, $isi), 0, ',', '.').' '.$satuan
+                                            : __('1 :unit = :content pcs', ['unit' => $satuan, 'content' => $isi]);
+                                    })
                                     ->hiddenLabel()
                                     ->placeholder(fn() => __('Qty'))
                                     ->default(0)
                                     ->suffix(function (Forms\Get $get) {
+                                        if ($get('order_unit') === 'pcs' && self::bisaPerPcs($get('material_id'))) {
+                                            return 'PCS';
+                                        }
                                         if ($get('material_id')) {
                                             return \App\Models\Material::find($get('material_id'))?->unit?->name;
                                         }
@@ -229,6 +346,7 @@ class MaterialRequisitionResource extends Resource
                                     ->hiddenLabel()
                                     ->placeholder(fn() => __('Price'))
                                     ->prefix('Rp')
+                                    ->suffix(fn (Forms\Get $get): ?string => $get('order_unit') === 'pcs' && self::bisaPerPcs($get('material_id')) ? '/pcs' : null)
                                     ->default(0)
                                     ->extraInputAttributes(['x-on:focus' => '$el.select()', 'class' => 'price-input text-right', 'inputmode' => 'numeric', 'x-on:keydown.enter.prevent' => 'let inputs = Array.from(document.querySelectorAll(".price-input")); let idx = inputs.indexOf($el); if(idx !== -1 && idx + 1 < inputs.length) { inputs[idx + 1].focus(); }'])
                                     ->columnSpan(['default' => 1, 'lg' => 2]),

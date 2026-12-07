@@ -18,16 +18,7 @@ class ViewMaterialRequisition extends ViewRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $data['items'] = $this->record->items->mapWithKeys(function ($item) {
-            return [(string) \Illuminate\Support\Str::uuid() => [
-                'material_id' => $item->material_id,
-                // Boleh diformat karena qty dan price BUKAN lagi ->numeric().
-                // Selama masih <input type="number">, string ber-pemisah ribuan
-                // ditolak browser dan fieldnya tampil kosong.
-                'qty' => number_format((int) $item->qty, 0, ',', '.'),
-                'price' => number_format((float) $item->price, 0, ',', '.'),
-                'item_total' => number_format((float) $item->qty * (float) $item->price, 0, ',', '.'),
-                'note' => $item->note,
-            ]];
+            return [(string) \Illuminate\Support\Str::uuid() => MaterialRequisitionResource::itemFormState($item, true)];
         })->toArray();
         return $data;
     }
