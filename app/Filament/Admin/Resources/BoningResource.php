@@ -201,12 +201,12 @@ class BoningResource extends Resource
                             ->label(__('From Date'))
                             ->default(now()->startOfMonth()),
                         Forms\Components\DatePicker::make('boning_until')
-                            ->label(__('Until Date'))
-                            ->default(now()),
+                            // Tanpa batas atas bawaan: boning bertanggal besok (dibuat hari ini) tetap tampil (Owner, 7 Des 2026).
+                            ->label(__('Until Date')),
                     ])
                     ->query(function (\Illuminate\Database\Eloquent\Builder $query, array $data): \Illuminate\Database\Eloquent\Builder {
                         $from = $data['boning_from'] ?? now()->startOfMonth()->toDateString();
-                        $until = $data['boning_until'] ?? now()->toDateString();
+                        $until = $data['boning_until'] ?? null;
 
                         return $query
                             ->when($from, fn($q, $date) => $q->whereDate('boning_date', '>=', $date))
@@ -215,12 +215,11 @@ class BoningResource extends Resource
                     ->indicateUsing(function (array $data): array {
                         $indicators = [];
                         $defaultFrom = now()->startOfMonth()->toDateString();
-                        $defaultUntil = now()->toDateString();
 
                         if (($data['boning_from'] ?? null) && $data['boning_from'] !== $defaultFrom) {
                             $indicators[] = __('From Date') . ': ' . \Carbon\Carbon::parse($data['boning_from'])->format('d M Y');
                         }
-                        if (($data['boning_until'] ?? null) && $data['boning_until'] !== $defaultUntil) {
+                        if (($data['boning_until'] ?? null) ) {
                             $indicators[] = __('Until Date') . ': ' . \Carbon\Carbon::parse($data['boning_until'])->format('d M Y');
                         }
                         return $indicators;
