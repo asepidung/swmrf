@@ -162,14 +162,17 @@ class ScanTally extends Page implements HasForms, HasTable
             ->query(TallyItem::query()->where('tally_id', $this->record->id))
             ->defaultSort('id', 'desc')
             ->columns([
+                // Bisa dicari per barang atau barcode (permintaan user lewat Ayah, 8 Desember 2026).
                 Tables\Columns\TextColumn::make('barcode')
                     ->label(__('Barcode'))
                     ->weight('bold')
+                    ->searchable()
                     ->alignCenter(),
 
                 Tables\Columns\TextColumn::make('product.name')
                     ->label(__('Product'))
                     ->weight('semibold')
+                    ->searchable()
                     ->color('primary'),
 
                 Tables\Columns\TextColumn::make('grade.name')->formatStateUsing(fn ($state) => \App\Models\Grade::initial($state))
@@ -183,14 +186,12 @@ class ScanTally extends Page implements HasForms, HasTable
                     })
                     ->color(fn (?TallyItem $record) => $record ? (in_array($record->grade?->name, ['CHILL', 'A']) ? 'info' : 'danger') : null),
 
+                // Berat dan pcs satu kolom ("15.32/1") supaya tombol cetak dan hapus terlihat tanpa menggeser tabel
+                // (Ayah, 8 Desember 2026).
                 Tables\Columns\TextColumn::make('weight')
-                    ->label(__('Weight'))
+                    ->label(__('Weight').'/'.__('Pcs'))
                     ->alignRight()
-                    ->formatStateUsing(fn ($state) => number_format((float) $state, 2)),
-
-                Tables\Columns\TextColumn::make('qty_pcs')
-                    ->label(__('Pcs'))
-                    ->alignCenter(),
+                    ->formatStateUsing(fn ($state, TallyItem $record) => number_format((float) $state, 2).'/'.(int) $record->qty_pcs),
 
                 Tables\Columns\TextColumn::make('ph_level')
                     ->label(__('pH'))

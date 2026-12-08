@@ -146,15 +146,17 @@
             }
         });
 
-        document.addEventListener('refreshTable', () => {
+        // Sesudah simpan DAN sesudah dialog cetak tertutup, kursor kembali ke Barang (keluhan Ayah, 8 Desember 2026).
+        // Dropdown Barang memakai Choices.js: yang bisa difokus adalah div `.choices`, bukan input di dalamnya.
+        function fokusKeBarang() {
             setTimeout(() => {
-                const productContainer = document.querySelector('.product-select-container');
-                if (productContainer) {
-                    const focusTarget = productContainer.querySelector('button, input');
-                    if (focusTarget) focusTarget.focus();
-                }
+                const pilihan = document.querySelector('.product-select-container .choices');
+                if (pilihan) pilihan.focus();
             }, 100);
-        });
+        }
+
+        document.addEventListener('refreshTable', fokusKeBarang);
+        document.addEventListener('label-printed', fokusKeBarang);
 
     </script>
     @include('partials.auto-print-label')
