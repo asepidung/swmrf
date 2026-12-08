@@ -102,6 +102,12 @@ class EditCosting extends EditRecord
                 ->url(fn (): string => route('print.costing', $this->getRecord()))
                 ->openUrlInNewTab(),
 
+            Actions\Action::make('excel')
+                ->label(__('Excel'))
+                ->icon('heroicon-o-document-text')
+                ->color('success')
+                ->action(fn () => \App\Support\CostingExcel::download($this->getRecord())),
+
             Actions\Action::make('refresh_from_boning')
                 ->label(__('Refresh from boning'))
                 ->icon('heroicon-o-arrow-path')
