@@ -145,4 +145,23 @@ class CostingPrintExportTest extends TestCase
             ->callTableAction('pdf')
             ->assertHasNoTableActionErrors();
     }
+    /** @test */
+    public function a_single_costing_exports_to_excel_from_edit_draft_and_view_locked(): void
+    {
+        $costing = $this->costingWithFlaggedItems();
+
+        Livewire::actingAs($this->employee(['view_costings', 'edit_costings']))
+            ->test(EditCosting::class, ['record' => $costing->getRouteKey()])
+            ->callAction('excel')
+            ->assertFileDownloaded('costing-'.preg_replace('/[^A-Za-z0-9]+/', '-', (string) $costing->costing_number).'.xlsx');
+
+        $costing->items()->where('flag', CostingItem::FLAG_NO_PRICE)->delete();
+        $costing->boning->forceFill(['kunci' => true])->save();
+        $costing->fresh()->lock();
+
+        Livewire::actingAs($this->employee(['view_costings']))
+            ->test(ViewCosting::class, ['record' => $costing->getRouteKey()])
+            ->callAction('excel')
+            ->assertHasNoActionErrors();
+    }
 }

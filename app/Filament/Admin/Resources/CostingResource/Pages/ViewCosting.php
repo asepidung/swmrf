@@ -31,6 +31,12 @@ class ViewCosting extends ViewRecord
                 ->url(fn (): string => route('print.costing', $this->getRecord()))
                 ->openUrlInNewTab(),
 
+            Actions\Action::make('excel')
+                ->label(__('Excel'))
+                ->icon('heroicon-o-document-text')
+                ->color('success')
+                ->action(fn () => \App\Support\CostingExcel::download($this->getRecord())),
+
             Actions\Action::make('unlock')
                 ->label(__('Unlock'))
                 ->icon('heroicon-o-lock-open')
