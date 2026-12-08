@@ -155,7 +155,7 @@
             }, 100);
         }
 
-        document.addEventListener('refreshTable', fokusKeBarang);
+        // Hanya sesudah cetak selesai, TIDAK saat tabel disegarkan: saat itu label sedang disiapkan untuk dicetak.
         document.addEventListener('label-printed', fokusKeBarang);
 
     </script>
