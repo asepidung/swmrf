@@ -23,11 +23,12 @@
                 frame.onload = () => {
                     frame.onload = null;
                     try {
+                        // Fokus baru boleh dikembalikan ke halaman SESUDAH dialog cetak tertutup (afterprint). Memindahkan
+                        // fokus selagi pratinjau cetak disiapkan membuat dialognya lambat muncul (keluhan boning, 8 Desember 2026).
+                        frame.contentWindow.onafterprint = () => document.dispatchEvent(new CustomEvent('label-printed'));
                         frame.contentWindow.focus();
                         frame.contentWindow.print();
                     } catch (e) {}
-                    // Dialog cetak mengambil fokus dari halaman; halaman yang perlu boleh mengembalikannya.
-                    document.dispatchEvent(new CustomEvent('label-printed'));
                     selesai();
                 };
                 frame.srcdoc = html;
