@@ -26,6 +26,8 @@
                         frame.contentWindow.focus();
                         frame.contentWindow.print();
                     } catch (e) {}
+                    // Dialog cetak mengambil fokus dari halaman; halaman yang perlu boleh mengembalikannya.
+                    document.dispatchEvent(new CustomEvent('label-printed'));
                     selesai();
                 };
                 frame.srcdoc = html;

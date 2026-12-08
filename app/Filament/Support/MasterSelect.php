@@ -115,6 +115,9 @@ class MasterSelect
         // Pesan prompt hanya ada di Select, tidak di SelectFilter.
         if ($field instanceof Select) {
             $field
+                // Bawaan Filament menunggu 1 detik sesudah ketikan terakhir sebelum bertanya ke server; ditambah
+                // perjalanan ke server terasa 2-3 detik per label di Labeling Boning (Ayah, 8 Desember 2026).
+                ->searchDebounce(250)
                 ->searchPrompt(__('Type to search...'))
                 ->noSearchResultsMessage(__('Nothing found. If it is new, add it first, then search again here.'));
         }
