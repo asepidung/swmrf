@@ -72,6 +72,7 @@ class CreateManualUsage extends CreateRecord
                                 \App\Filament\Support\MasterSelect::stockedMaterial('material_id')
                                     ->label(__('Material'))
                                     ->required()
+                                    ->live()
                                     ->disableOptionsWhenSelectedInSiblingRepeaterItems()
                                     ->distinct()
                                     ->validationMessages(['distinct' => __('This item is already in the list.')]),
@@ -80,7 +81,20 @@ class CreateManualUsage extends CreateRecord
                                     ->label(__('Qty (Minus)'))
                                     ->required()
                                     ->numeric()
-                                    ->minValue(0.01),
+                                    ->minValue(0.01)
+                                    // Stok tidak boleh minus (StockService). Diperiksa di sini supaya pesannya tampil di
+                                    // baris yang salah; dulu penolakan dari StockService tidak tampil di layar dan user
+                                    // hanya melihat jendela 404 (9 Desember 2026).
+                                    ->helperText(fn (Forms\Get $get): ?string => $get('material_id')
+                                        ? __('Stock').': '.number_format((float) (\App\Models\MaterialStock::where('material_id', $get('material_id'))->value('qty') ?? 0), 0, ',', '.')
+                                        : null)
+                                    ->rules([fn (Forms\Get $get): \Closure => function (string $attribute, $value, \Closure $fail) use ($get): void {
+                                        $sisa = (float) (\App\Models\MaterialStock::where('material_id', $get('material_id'))->value('qty') ?? 0);
+
+                                        if ((float) $value > $sisa) {
+                                            $fail(__('Not enough stock: only :available left.', ['available' => number_format($sisa, 0, ',', '.')]));
+                                        }
+                                    }]),
 
                                 Forms\Components\TextInput::make('note')
                                     ->label(__('Note'))

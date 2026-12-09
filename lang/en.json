@@ -2054,5 +2054,6 @@
     "Pcs must be a multiple of :content (one :unit).": "Pcs must be a multiple of :content (one :unit).",
     "1 :unit = :content pcs": "1 :unit = :content pcs",
     "Excluded from overhead": "Excluded from overhead",
-    "Turn ON for offal and hides: costing does not add overhead per kg to these products.": "Turn ON for offal and hides: costing does not add overhead per kg to these products."
+    "Turn ON for offal and hides: costing does not add overhead per kg to these products.": "Turn ON for offal and hides: costing does not add overhead per kg to these products.",
+    "Not enough stock: only :available left.": "Not enough stock: only :available left."
 }

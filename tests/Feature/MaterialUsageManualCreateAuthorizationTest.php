@@ -108,4 +108,20 @@ class MaterialUsageManualCreateAuthorizationTest extends TestCase
         );
         $this->assertTrue(class_exists(\App\Policies\MaterialUsageHeaderPolicy::class));
     }
+    /** @test */
+    public function using_more_than_the_stock_shows_an_error_on_the_row_and_saves_nothing(): void
+    {
+        $this->actingAs($this->employee(['create_material_usages', 'view_material_usages']));
+
+        $test = Livewire::test(CreateManualUsage::class);
+        $key = array_key_first($test->get('data.materialUsages'));
+
+        $test->set("data.materialUsages.$key.material_id", $this->material->id)
+            ->set("data.materialUsages.$key.qty", 150)
+            ->call('create')
+            ->assertHasFormErrors(["materialUsages.$key.qty"]);
+
+        $this->assertSame(0, MaterialAdjustment::count());
+        $this->assertEquals(100, MaterialStock::where('material_id', $this->material->id)->value('qty'));
+    }
 }
