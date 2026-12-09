@@ -21,6 +21,23 @@ return [
     'entries' => [
 
         [
+            'version' => '2.1.0',
+            'date' => '2026-12-09',
+            'kind' => 'modul',
+            'title' => 'Request material per pcs, pembatalan pemakaian material, dan cetak PO yang lebih jelas',
+            'items' => [
+                'Request Material: barang yang isinya lebih dari 1 per satuan (misalnya karton 1 ikat isi 20) bisa diisi per PCS, lengkap dengan harga per pcs. Sistem menghitung jumlah ikat/box-nya sendiri; jumlah pcs harus pas kelipatan isi per satuan. Stok, penerimaan, dan hutang tetap dalam ikat/box.',
+                'Cetak PO Material: satuan tampil di kolom sendiri (KARTON dicetak IKAT), baris yang dipesan per pcs dicetak per PCS, catatan item ikut dari request, dan kolom catatan yang kosong tidak dicetak.',
+                'Penggunaan Material: dokumen pemakaian manual (MA#) bisa dibatalkan dengan alasan; stok kembali dan dokumen tetap ada bertanda Dibatalkan. Tidak bisa dibatalkan bila sudah ada opname material sesudahnya. Saat mengisi pemakaian, sisa stok tampil dan qty yang melebihi stok langsung ditolak di barisnya.',
+                'Costing: ada tombol Excel di halaman costing (draft maupun terkunci), dan tombol hitung ulang tetap ada setelah boning dikunci. Produk bisa ditandai "Tidak ikut overhead" di master produk; OFFAL dan KULIT sudah ditandai.',
+                'Labeling Boning: kursor kembali ke kolom Barang setelah label dicetak, dan pencarian barang di semua pilihan barang, material, supplier, dan customer lebih cepat.',
+                'Scan Tally: tabel bisa dicari per barang atau barcode, dan berat/pcs digabung satu kolom supaya tombol cetak dan hapus terlihat.',
+                'Daftar Boning menampilkan boning bertanggal besok. PO Sapi: daftar supplier tidak lagi terbuka sendiri di halaman edit.',
+                'Akun Owner kini bisa mengubah hak akses akunnya sendiri.',
+            ],
+        ],
+
+        [
             'version' => '2.0.12',
             'date' => '2026-11-19',
             'kind' => 'fix',
