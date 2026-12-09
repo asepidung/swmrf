@@ -114,7 +114,8 @@ class EditCosting extends EditRecord
                 ->color('gray')
                 ->requiresConfirmation()
                 ->modalDescription(__('Re-read the products and weights from the boning. Prices already filled in are kept.'))
-                ->visible(fn (): bool => ! $this->getRecord()->boning?->kunci)
+                // Selalu tersedia selama Draft, juga sesudah boning dikunci: costing yang dibuka kuncinya perlu bisa
+                // dihitung ulang (mis. sesudah tanda 'tidak ikut overhead' diubah; Ayah, 9 Desember 2026).
                 ->action(fn () => $this->refreshFromBoning()),
 
             Actions\DeleteAction::make(),
