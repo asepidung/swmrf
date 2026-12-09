@@ -288,7 +288,7 @@ class LabelingBoning extends Page implements HasForms, HasTable
             // ringkasan membuangnya lagi lewat withoutTrashed().
             ->query(BoningItem::query()->withTrashed()->where('boning_id', $this->record->id))
             ->defaultSort('id', 'desc')
-            ->paginated([10, 25, 50, 'all'])
+            ->paginated([10, 25, 50]) // tanpa 'semua': layar ini dirender ulang tiap scan/cetak, ratusan baris membuatnya lambat (boning, Desember 2026)
             ->columns([
                 Tables\Columns\TextColumn::make('barcode')
                     ->extraCellAttributes($mati)
