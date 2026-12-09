@@ -246,7 +246,7 @@ class LabelingGoodsReceiptProduct extends Page implements HasForms, HasTable
         return $table
             ->query(GoodsReceiptProductItem::query()->where('goods_receipt_product_id', $this->record->id))
             ->defaultSort('id', 'desc')
-            ->paginated([10, 25, 50, 'all'])
+            ->paginated([10, 25, 50]) // tanpa 'semua': layar ini dirender ulang tiap scan/cetak, ratusan baris membuatnya lambat (boning, Desember 2026)
             ->columns([
                 Tables\Columns\TextColumn::make('barcode')
                     ->label(__('Barcode'))
