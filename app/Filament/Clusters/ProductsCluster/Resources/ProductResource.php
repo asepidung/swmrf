@@ -131,6 +131,13 @@ class ProductResource extends Resource
                             ->label(fn() => __('Set Active'))
                             ->default(true)
                             ->visibleOn('edit'),
+
+                        // Offal dan kulit tidak ikut menanggung overhead costing (Owner, 15 Oktober 2026). Dulu tanda ini
+                        // hanya bisa diisi lewat migrasi, sehingga produk yang dibuat belakangan tidak pernah bertanda.
+                        Forms\Components\Toggle::make('excluded_from_overhead')
+                            ->label(fn() => __('Excluded from overhead'))
+                            ->helperText(fn() => __('Turn ON for offal and hides: costing does not add overhead per kg to these products.'))
+                            ->default(false),
                     ])->columns(2),
 
                 // BOM sebagai baris-baris di form ini (#507), bukan panel modal.
