@@ -96,6 +96,7 @@ class PurchaseCattleResource extends Resource
                                 ->stripCharacters('.')
                                 ->extraInputAttributes(['inputmode' => 'numeric', 'class' => 'text-right'])
                                 ->rules(['integer', 'min:1'])
+                                ->live(onBlur: true)
                                 ->placeholder(__('Qty / Head'))
                                 ->label('')
                                 ->hiddenLabel()
@@ -136,7 +137,16 @@ class PurchaseCattleResource extends Resource
                         ->columns(12)
                         ->defaultItems(0)
                         ->hiddenLabel()
-                        ->addActionLabel(__('Add Cattle'))
+                        ->live()
+                        ->addActionLabel(__('Add Cattle')),
+
+                    // Total ekor seluruh baris (permintaan user, 9 Desember 2026).
+                    Forms\Components\Placeholder::make('total_heads')
+                        ->label(__('Total Cattle'))
+                        ->content(fn (Forms\Get $get): string => number_format(
+                            collect($get('items') ?? [])->sum(fn ($row): int => (int) str_replace('.', '', (string) ($row['qty'] ?? 0))),
+                            0, ',', '.'
+                        ).' '.__('Head')),
                 ])
             ])
             ->disabled(fn (?PurchaseCattle $record) => $record && $record->receivings()->exists());

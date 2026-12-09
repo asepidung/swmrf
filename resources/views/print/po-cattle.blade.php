@@ -278,6 +278,13 @@
                 </tr>
                 @endforeach
             </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="2" class="text-right"><strong>TOTAL</strong></td>
+                    <td class="text-center"><strong>{{ number_format($record->items->sum('qty'), 0, ',', '.') }} Ekor</strong></td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
         </table>
 
         <div class="footer-container">

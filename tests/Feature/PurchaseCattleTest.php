@@ -85,5 +85,7 @@ class PurchaseCattleTest extends TestCase
         $response->assertSee('CATTLE CLASS A');
         $response->assertSee('65.000');
         $response->assertSee('ITEM NOTE');
+        $response->assertSee('TOTAL');
+        $this->assertMatchesRegularExpression('/TOTAL.*?10 Ekor/s', $response->getContent());
     }
 }

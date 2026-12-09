@@ -2060,5 +2060,6 @@
     "The stock of every material in this document is returned. The document stays, marked as cancelled.": "The stock of every material in this document is returned. The document stays, marked as cancelled.",
     "Usage cancelled, stock returned": "Usage cancelled, stock returned",
     "This document has already been cancelled.": "This document has already been cancelled.",
-    "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "A material stock take on :date already counted these materials, so this usage can no longer be cancelled."
+    "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.",
+    "Head": "Head"
 }
