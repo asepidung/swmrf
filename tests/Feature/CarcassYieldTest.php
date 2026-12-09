@@ -570,4 +570,16 @@ class CarcassYieldTest extends TestCase
             ->call('create')
             ->assertHasFormErrors(['items.0.cattle_weighing_item_id']);
     }
+    /** @test */
+    public function the_edit_form_footer_shows_the_carcass_yield(): void
+    {
+        $karkas = $this->karkas([
+            ['hidup' => 531.00, 'a' => 149.96, 'b' => 158.98, 'kulit' => 34.60, 'buntut' => 0.00],
+            ['hidup' => 564.00, 'a' => 158.96, 'b' => 162.94, 'kulit' => 32.10, 'buntut' => 0.00],
+        ]);
+
+        // 630,84 / 1.095,00 = 57,61%, sama dengan Carcass::yieldPercent().
+        Livewire::test(EditCarcass::class, ['record' => $karkas->getRouteKey()])
+            ->assertSee('57.61 %');
+    }
 }
