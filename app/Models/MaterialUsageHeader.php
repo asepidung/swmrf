@@ -18,6 +18,7 @@ class MaterialUsageHeader extends Model
         'updated_at' => 'datetime',
         'material_count' => 'integer',
         'total_qty' => 'float',
+        'is_cancelled' => 'boolean',
     ];
 
     public function usageable(): MorphTo
@@ -27,7 +28,9 @@ class MaterialUsageHeader extends Model
 
     public function usages()
     {
+        // withTrashed: dokumen yang dibatalkan tetap memperlihatkan isinya.
         return $this->hasMany(MaterialUsage::class, 'usageable_id', 'usageable_id')
+            ->withTrashed()
             ->where('usageable_type', $this->usageable_type);
     }
 }

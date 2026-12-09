@@ -104,6 +104,12 @@ class MaterialUsageResource extends Resource
                         });
                     }),
                     
+                Tables\Columns\TextColumn::make('is_cancelled')
+                    ->label(__('Status'))
+                    ->badge()
+                    ->formatStateUsing(fn ($state): string => $state ? __('Cancelled') : __('Active'))
+                    ->color(fn ($state): string => $state ? 'danger' : 'success'),
+
                 Tables\Columns\TextColumn::make('material_count')
                     ->label(__('Material Count'))
                     ->numeric()

@@ -6,9 +6,12 @@ use App\Services\StockService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class MaterialUsage extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'usageable_type',
         'usageable_id',
@@ -88,6 +91,12 @@ class MaterialUsage extends Model
         });
 
         static::deleted(function ($model) {
+            // Baris yang sudah dibatalkan (soft delete) sudah mengembalikan stoknya; menghapus permanennya
+            // tidak boleh mengembalikan untuk kedua kali.
+            if ($model->isForceDeleting() && $model->getOriginal('deleted_at') !== null) {
+                return;
+            }
+
             $docNo = $model->usageable->doc_no ?? ('#' . $model->usageable_id);
             $reference = class_basename($model->usageable_type) . ' ' . $docNo;
             StockService::adjustStock(
