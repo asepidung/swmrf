@@ -453,7 +453,26 @@ class CarcassResource extends Resource
                                 }
                                 return new \Illuminate\Support\HtmlString("<span class='font-bold text-primary-600'>" . number_format($total, 2) . " Kg</span>");
                             }),
-                    ])->columns(5),
+                        // Rendemen karkas = (karkas 1 + karkas 2) / berat terima x 100, rumus yang sama dengan
+                        // Carcass::yieldPercent() (pembagi berat terima, keputusan Owner 17 September 2026).
+                        // Dihitung dari isian form supaya ikut berubah sebelum disimpan.
+                        Forms\Components\Placeholder::make('carcass_yield')
+                            ->label(__('Carcass Yield'))
+                            ->content(function (Forms\Get $get) {
+                                $items = collect($get('items') ?? []);
+                                $karkas = $items->sum(fn ($item) => floatval($item['carcass_1'] ?? 0) + floatval($item['carcass_2'] ?? 0));
+                                $terima = (float) \App\Models\CattleWeighingItem::query()
+                                    ->whereIn('cattle_weighing_items.id', $items->pluck('cattle_weighing_item_id')->filter()->all())
+                                    ->join('cattle_receiving_items', 'cattle_weighing_items.cattle_receiving_item_id', '=', 'cattle_receiving_items.id')
+                                    ->sum('cattle_receiving_items.initial_weight');
+
+                                if ($terima <= 0) {
+                                    return '-';
+                                }
+
+                                return new \Illuminate\Support\HtmlString("<span class='font-bold text-primary-600'>" . number_format($karkas / $terima * 100, 2) . " %</span>");
+                            }),
+                    ])->columns(6),
             ]);
     }
 
