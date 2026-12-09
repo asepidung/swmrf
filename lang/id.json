@@ -2054,5 +2054,6 @@
     "Pcs must be a multiple of :content (one :unit).": "Jumlah pcs harus kelipatan :content (satu :unit).",
     "1 :unit = :content pcs": "1 :unit = :content pcs",
     "Excluded from overhead": "Tidak ikut overhead",
-    "Turn ON for offal and hides: costing does not add overhead per kg to these products.": "Aktifkan untuk offal dan kulit: costing tidak menambahkan overhead per kg pada produk ini."
+    "Turn ON for offal and hides: costing does not add overhead per kg to these products.": "Aktifkan untuk offal dan kulit: costing tidak menambahkan overhead per kg pada produk ini.",
+    "Not enough stock: only :available left.": "Stok tidak cukup: hanya tersisa :available."
 }
