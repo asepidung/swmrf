@@ -8,6 +8,8 @@ use Filament\Infolists;
 use Filament\Infolists\Infolist;
 use Illuminate\Database\Eloquent\Model;
 use Filament\Actions;
+use Filament\Notifications\Notification;
+use App\Models\MaterialAdjustment;
 
 class ViewMaterialUsage extends ViewRecord
 {
@@ -26,6 +28,33 @@ class ViewMaterialUsage extends ViewRecord
                 ->icon('heroicon-o-printer')
                 ->url(fn ($record): string => route('material-usage.print', ['id' => $record->id]))
                 ->openUrlInNewTab(),
+            // Batalkan pemakaian MANUAL (MA#) saja; pemakaian lain dibatalkan lewat dokumen asalnya (Ayah, 9 Des 2026).
+            Actions\Action::make('cancel_usage')
+                ->label(__('Cancel usage'))
+                ->icon('heroicon-o-x-circle')
+                ->color('danger')
+                ->visible(fn ($record): bool => $record->usageable instanceof MaterialAdjustment && ! $record->usageable->isCancelled())
+                ->authorize(fn (): bool => auth()->user()?->isProgrammer() || (auth()->user()?->hasPermission('delete_material_usages') ?? false))
+                ->requiresConfirmation()
+                ->modalDescription(__('The stock of every material in this document is returned. The document stays, marked as cancelled.'))
+                ->form([
+                    \Filament\Forms\Components\TextInput::make('reason')
+                        ->label(__('Reason'))
+                        ->required()
+                        ->maxLength(255),
+                ])
+                ->action(function ($record, array $data) {
+                    $galat = $record->usageable->cancel($data['reason']);
+
+                    if ($galat) {
+                        Notification::make()->title(__('Failed'))->body($galat)->danger()->send();
+
+                        return;
+                    }
+
+                    Notification::make()->title(__('Usage cancelled, stock returned'))->success()->send();
+                    $this->redirect(static::getResource()::getUrl('view', ['record' => $record]));
+                }),
         ];
     }
 
@@ -55,6 +84,21 @@ class ViewMaterialUsage extends ViewRecord
                             ->label(__('Material Items Count')),
                         Infolists\Components\TextEntry::make('total_qty')
                             ->label(__('Total Qty')),
+                        Infolists\Components\TextEntry::make('cancelled_info')
+                            ->label(__('Cancelled'))
+                            ->color('danger')
+                            ->weight('bold')
+                            ->visible(fn (Model $record): bool => (bool) $record->is_cancelled)
+                            ->state(function (Model $record): string {
+                                $doc = $record->usageable;
+
+                                if (! $doc instanceof MaterialAdjustment || ! $doc->isCancelled()) {
+                                    return __('Cancelled');
+                                }
+
+                                return $doc->cancelled_at?->format('d M Y H:i').' - '.($doc->cancelledBy?->name ?? '-').': '.$doc->cancel_reason;
+                            })
+                            ->columnSpanFull(),
                     ])->columns(3),
                     
                 Infolists\Components\Section::make(__('Material Usage Details'))

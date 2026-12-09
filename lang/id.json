@@ -2055,5 +2055,10 @@
     "1 :unit = :content pcs": "1 :unit = :content pcs",
     "Excluded from overhead": "Tidak ikut overhead",
     "Turn ON for offal and hides: costing does not add overhead per kg to these products.": "Aktifkan untuk offal dan kulit: costing tidak menambahkan overhead per kg pada produk ini.",
-    "Not enough stock: only :available left.": "Stok tidak cukup: hanya tersisa :available."
+    "Not enough stock: only :available left.": "Stok tidak cukup: hanya tersisa :available.",
+    "Cancel usage": "Batalkan pemakaian",
+    "The stock of every material in this document is returned. The document stays, marked as cancelled.": "Stok setiap material di dokumen ini dikembalikan. Dokumen tetap ada dan bertanda dibatalkan.",
+    "Usage cancelled, stock returned": "Pemakaian dibatalkan, stok dikembalikan",
+    "This document has already been cancelled.": "Dokumen ini sudah dibatalkan.",
+    "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "Opname material tanggal :date sudah menghitung material ini, jadi pemakaian ini tidak bisa dibatalkan lagi."
 }

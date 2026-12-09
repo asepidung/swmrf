@@ -2055,5 +2055,10 @@
     "1 :unit = :content pcs": "1 :unit = :content pcs",
     "Excluded from overhead": "Excluded from overhead",
     "Turn ON for offal and hides: costing does not add overhead per kg to these products.": "Turn ON for offal and hides: costing does not add overhead per kg to these products.",
-    "Not enough stock: only :available left.": "Not enough stock: only :available left."
+    "Not enough stock: only :available left.": "Not enough stock: only :available left.",
+    "Cancel usage": "Cancel usage",
+    "The stock of every material in this document is returned. The document stays, marked as cancelled.": "The stock of every material in this document is returned. The document stays, marked as cancelled.",
+    "Usage cancelled, stock returned": "Usage cancelled, stock returned",
+    "This document has already been cancelled.": "This document has already been cancelled.",
+    "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "A material stock take on :date already counted these materials, so this usage can no longer be cancelled."
 }
