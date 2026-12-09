@@ -2060,5 +2060,6 @@
     "The stock of every material in this document is returned. The document stays, marked as cancelled.": "Stok setiap material di dokumen ini dikembalikan. Dokumen tetap ada dan bertanda dibatalkan.",
     "Usage cancelled, stock returned": "Pemakaian dibatalkan, stok dikembalikan",
     "This document has already been cancelled.": "Dokumen ini sudah dibatalkan.",
-    "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "Opname material tanggal :date sudah menghitung material ini, jadi pemakaian ini tidak bisa dibatalkan lagi."
+    "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "Opname material tanggal :date sudah menghitung material ini, jadi pemakaian ini tidak bisa dibatalkan lagi.",
+    "Head": "Ekor"
 }
