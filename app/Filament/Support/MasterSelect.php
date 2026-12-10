@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
  * (`->options(fn () => X::pluck(...))`, atau `->preload()`), dan `searchable()`
  * hanya menyaring daftar itu di browser. Item yang baru dibuat di tab lain tidak
  * muncul tanpa me-refresh halaman -- dan me-refresh berarti mengisi ulang form
- * dari awal. Sekarang setiap ketikan bertanya ke database:
+ * dari awal. Sekarang pencariannya ke database:
  *
  *  - tidak peka huruf besar/kecil, cocok ke KODE maupun NAMA;
  *  - hasil dibatasi `LIMIT`, urut nama;
@@ -31,6 +31,10 @@ use Illuminate\Support\Facades\Schema;
  *    memfilter);
  *  - di dalam Repeater, item yang sudah dipilih di baris lain tidak bisa dipilih
  *    lagi, di layar dan di server (`unique`).
+ *
+ * Sejak 10 Desember 2026 daftarnya disimpan di browser dan disegarkan di latar
+ * (`master-select-script.blade.php`), karena menunggu server tiap dibuka dan
+ * tiap ketikan terasa lemot. Server tetap ditanya kalau tidak ada yang cocok.
  *
  * Master kecil yang jarang bertambah (gudang, grade, satuan, kategori, ...)
  * TIDAK memakai ini; mereka boleh dimuat sekaligus. Penjaganya:
@@ -41,6 +45,9 @@ class MasterSelect
     /** Banyak hasil maksimum per pencarian. */
     public const LIMIT = 50;
 
+    /** Banyak pilihan maksimum yang disimpan di browser untuk satu dropdown. */
+    public const LIMIT_SIMPAN = 2000;
+
     public static function material(string $name = 'material_id', bool $activeOnly = true, bool $withCode = false): Select
     {
         return self::server(Select::make($name), Material::class, $activeOnly, withCode: $withCode);
@@ -49,13 +56,13 @@ class MasterSelect
     /** Material yang tampil di daftar stok saja (`show_in_stock`): untuk Pemakaian Material manual (Owner, 24 Oktober 2026). */
     public static function stockedMaterial(string $name = 'material_id'): Select
     {
-        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('show_in_stock', true));
+        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('show_in_stock', true), fixedScope: true);
     }
 
     /** Material bahan penolong saja (`is_auxiliary`): untuk BOM dan Material Waste (Owner, 23 Oktober 2026). */
     public static function auxiliaryMaterial(string $name = 'material_id', bool $withCode = false): Select
     {
-        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('is_auxiliary', true), withCode: $withCode);
+        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('is_auxiliary', true), withCode: $withCode, fixedScope: true);
     }
 
     public static function product(string $name = 'product_id', bool $activeOnly = true, bool $withCode = false): Select
@@ -87,9 +94,14 @@ class MasterSelect
      * @param  Closure|null  $scope  tambahan batasan untuk PILIHAN BARU:
      *                               fn (Builder $query, $livewire, Get $get): void
      * @param  bool  $withCode  label "kode - nama" (hanya bila modelnya punya kode)
+     * @param  bool  $fixedScope  batasannya tidak bergantung isi form, jadi daftarnya boleh disimpan di browser
      */
-    public static function server($field, string $model, bool $activeOnly = true, ?Closure $scope = null, bool $withCode = false)
+    public static function server($field, string $model, bool $activeOnly = true, ?Closure $scope = null, bool $withCode = false, bool $fixedScope = false)
     {
+        // Batasan yang bergantung isi form bisa berubah kapan saja: tetap bertanya ke server.
+        $cached = $scope === null || $fixedScope;
+        $full = fn (): array => self::search($model, '', $activeOnly, $scope, $withCode, self::LIMIT_SIMPAN);
+
         // Injeksi $livewire/$get hanya bila ada batasan tambahan: keduanya butuh
         // komponen yang sudah terpasang di sebuah form.
         $initial = $scope
@@ -112,12 +124,18 @@ class MasterSelect
             // Pilihan ganda (`multiple()`) membaca label nilai terpilihnya lewat sini.
             ->getOptionLabelsUsing(fn (array $values): array => self::labels($model, $values, $withCode));
 
+        if ($cached) {
+            $field instanceof Select
+                ? $field->options($full)->view('filament.forms.components.master-select')
+                : $field->modifyFormFieldUsing(fn (Select $field): Select => $field->options($full)->searchDebounce(50)->view('filament.forms.components.master-select'));
+        }
+
         // Pesan prompt hanya ada di Select, tidak di SelectFilter.
         if ($field instanceof Select) {
             $field
                 // Bawaan Filament menunggu 1 detik sesudah ketikan terakhir sebelum bertanya ke server; ditambah
                 // perjalanan ke server terasa 2-3 detik per label di Labeling Boning (Ayah, 8 Desember 2026).
-                ->searchDebounce(250)
+                ->searchDebounce($cached ? 50 : 250)
                 ->searchPrompt(__('Type to search...'))
                 ->noSearchResultsMessage(__('Nothing found. If it is new, add it first, then search again here.'));
         }
@@ -135,7 +153,7 @@ class MasterSelect
      * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
      * @return array<int|string, string>
      */
-    public static function search(string $model, string $search, bool $activeOnly = true, ?Closure $scope = null, bool $withCode = false): array
+    public static function search(string $model, string $search, bool $activeOnly = true, ?Closure $scope = null, bool $withCode = false, int $limit = self::LIMIT): array
     {
         // `!` sebagai karakter escape (ESCAPE '!'), bukan backslash: backslash
         // diperlakukan berbeda oleh MySQL dan SQLite.
@@ -153,7 +171,7 @@ class MasterSelect
                 }
             })
             ->orderBy('name')
-            ->limit(self::LIMIT)
+            ->limit($limit)
             ->get()
             ->mapWithKeys(fn ($row): array => [$row->getKey() => self::text($row, $withCode)])
             ->all();
