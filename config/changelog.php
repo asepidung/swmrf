@@ -21,6 +21,20 @@ return [
     'entries' => [
 
         [
+            'version' => '2.2.0',
+            'date' => '2026-12-10',
+            'kind' => 'modul',
+            'title' => 'Potongan invoice dan dropdown lebih cepat',
+            'items' => [
+                'Invoice: ada kolom Potongan (Rp), alasannya wajib diisi.',
+                'Dropdown barang, material, supplier, dan customer lebih cepat.',
+                'Labeling Boning: setelah cetak, kursor langsung di Barang.',
+                'PO Sapi: total ekor tampil di form dan cetakan.',
+                'Karkas: ada yield di Calculation Results.',
+            ],
+        ],
+
+        [
             'version' => '2.1.0',
             'date' => '2026-12-09',
             'kind' => 'modul',
