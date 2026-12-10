@@ -168,6 +168,7 @@
                     if (select.dropdown.isActive) {
                         select.input.focus();
                     } else {
+                        select.clearInput(); // sisa ketikan label sebelumnya
                         select.showDropdown();
                     }
                 } else {
