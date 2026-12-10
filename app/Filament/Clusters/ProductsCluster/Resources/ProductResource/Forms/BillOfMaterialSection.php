@@ -213,6 +213,7 @@ class BillOfMaterialSection
             scope: fn ($query, $livewire) => $query
                 ->whereKeyNot(self::currentProduct($livewire)?->getKey())
                 ->whereHas('billOfMaterials'),
+            dependsOn: [],
         )
             ->live()
             ->dehydrated(false)

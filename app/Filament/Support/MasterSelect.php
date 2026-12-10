@@ -56,13 +56,13 @@ class MasterSelect
     /** Material yang tampil di daftar stok saja (`show_in_stock`): untuk Pemakaian Material manual (Owner, 24 Oktober 2026). */
     public static function stockedMaterial(string $name = 'material_id'): Select
     {
-        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('show_in_stock', true), fixedScope: true);
+        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('show_in_stock', true), dependsOn: []);
     }
 
     /** Material bahan penolong saja (`is_auxiliary`): untuk BOM dan Material Waste (Owner, 23 Oktober 2026). */
     public static function auxiliaryMaterial(string $name = 'material_id', bool $withCode = false): Select
     {
-        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('is_auxiliary', true), withCode: $withCode, fixedScope: true);
+        return self::server(Select::make($name), Material::class, true, fn (Builder $query) => $query->where('is_auxiliary', true), withCode: $withCode, dependsOn: []);
     }
 
     public static function product(string $name = 'product_id', bool $activeOnly = true, bool $withCode = false): Select
@@ -94,13 +94,17 @@ class MasterSelect
      * @param  Closure|null  $scope  tambahan batasan untuk PILIHAN BARU:
      *                               fn (Builder $query, $livewire, Get $get): void
      * @param  bool  $withCode  label "kode - nama" (hanya bila modelnya punya kode)
-     * @param  bool  $fixedScope  batasannya tidak bergantung isi form, jadi daftarnya boleh disimpan di browser
+     * @param  array<int, string>|null  $dependsOn  isi form yang menentukan `$scope` (mis. `data.customer_id`, `data.items.*.product_id`;
+     *                                              [] = tidak bergantung isi form). Bila diisi, daftarnya disimpan di browser per nilai itu;
+     *                                              null = selalu bertanya ke server
      */
-    public static function server($field, string $model, bool $activeOnly = true, ?Closure $scope = null, bool $withCode = false, bool $fixedScope = false)
+    public static function server($field, string $model, bool $activeOnly = true, ?Closure $scope = null, bool $withCode = false, ?array $dependsOn = null)
     {
         // Batasan yang bergantung isi form bisa berubah kapan saja: tetap bertanya ke server.
-        $cached = $scope === null || $fixedScope;
-        $full = fn (): array => self::search($model, '', $activeOnly, $scope, $withCode, self::LIMIT_SIMPAN);
+        $cached = $scope === null || $dependsOn !== null;
+        $full = $scope
+            ? fn ($livewire, Get $get): array => self::search($model, '', $activeOnly, self::bind($scope, $livewire, $get), $withCode, self::LIMIT_SIMPAN)
+            : fn (): array => self::search($model, '', $activeOnly, null, $withCode, self::LIMIT_SIMPAN);
 
         // Injeksi $livewire/$get hanya bila ada batasan tambahan: keduanya butuh
         // komponen yang sudah terpasang di sebuah form.
@@ -126,7 +130,7 @@ class MasterSelect
 
         if ($cached) {
             $field instanceof Select
-                ? $field->options($full)->view('filament.forms.components.master-select')
+                ? $field->options($full)->view('filament.forms.components.master-select', ['dependsOn' => $dependsOn ?? []])
                 : $field->modifyFormFieldUsing(fn (Select $field): Select => $field->options($full)->searchDebounce(50)->view('filament.forms.components.master-select'));
         }
 

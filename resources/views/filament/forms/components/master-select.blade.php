@@ -13,6 +13,8 @@
     $suffixLabel = $getSuffixLabel();
     $statePath = $getStatePath();
 
+    $dependsOn ??= [];
+
     // Hanya label nilai yang sudah terpilih yang ikut ke HTML; daftar lengkapnya diambil sekali per halaman (swmMasterSelect).
     $terpilih = match (true) {
         blank($getState()) => [],
@@ -55,7 +57,7 @@
                     isDisabled: @js($isDisabled),
                     init: function () {
                         const container = $el.nextElementSibling
-                        if (! this.isDisabled) window.swmMasterSelect?.warm($wire, @js($statePath))
+                        if (! this.isDisabled) window.swmMasterSelect?.warm($wire, @js($statePath), @js($dependsOn))
                         container.dispatchEvent(
                             new CustomEvent('set-select-property', {
                                 detail: { isDisabled: this.isDisabled },
@@ -75,16 +77,16 @@
                             canSelectPlaceholder: @js($canSelectPlaceholder),
                             isHtmlAllowed: @js($isHtmlAllowed()),
                             getOptionLabelUsing: async () => {
-                                return await (window.swmMasterSelect?.label($wire, @js($statePath)) ?? $wire.getFormSelectOptionLabel(@js($statePath)))
+                                return await (window.swmMasterSelect?.label($wire, @js($statePath), @js($dependsOn)) ?? $wire.getFormSelectOptionLabel(@js($statePath)))
                             },
                             getOptionLabelsUsing: async () => {
-                                return await $wire.getFormSelectOptionLabels(@js($statePath))
+                                return await (window.swmMasterSelect?.labels($wire, @js($statePath), @js($dependsOn)) ?? $wire.getFormSelectOptionLabels(@js($statePath)))
                             },
                             getOptionsUsing: async () => {
-                                return await (window.swmMasterSelect?.options($wire, @js($statePath), @js($hasDynamicDisabledOptions()), $root) ?? $wire.getFormSelectOptions(@js($statePath)))
+                                return await (window.swmMasterSelect?.options($wire, @js($statePath), @js($hasDynamicDisabledOptions()), @js($dependsOn), $root) ?? $wire.getFormSelectOptions(@js($statePath)))
                             },
                             getSearchResultsUsing: async (search) => {
-                                return await (window.swmMasterSelect?.search($wire, @js($statePath), search, @js($hasDynamicDisabledOptions())) ?? $wire.getFormSelectSearchResults(@js($statePath), search))
+                                return await (window.swmMasterSelect?.search($wire, @js($statePath), search, @js($hasDynamicDisabledOptions()), @js($dependsOn)) ?? $wire.getFormSelectSearchResults(@js($statePath), search))
                             },
                             isAutofocused: @js($isAutofocused()),
                             isMultiple: @js($isMultiple()),
