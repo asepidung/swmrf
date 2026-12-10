@@ -172,6 +172,7 @@ class SalesReturnPlanResource extends Resource
                                                     ->select('id'))
                                                 ->select('product_id')),
                                         ),
+                                    dependsOn: ['data.delivery_order_id', 'data.customer_id'],
                                 )
                                     ->live()
                                     ->afterStateUpdated(fn (Get $get, \Filament\Forms\Set $set) => $set('delivered_display', static::deliveredText($get)))

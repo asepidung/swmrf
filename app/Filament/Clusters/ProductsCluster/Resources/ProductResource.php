@@ -64,6 +64,7 @@ class ProductResource extends Resource
                             \App\Models\Product::class,
                             // Hanya produk induk (yang bukan varian dari produk lain).
                             scope: fn (Builder $query) => $query->whereNull('parent_id'),
+                            dependsOn: [],
                         )
                             ->live()
                             ->disabled(fn ($context) => $context === 'edit')

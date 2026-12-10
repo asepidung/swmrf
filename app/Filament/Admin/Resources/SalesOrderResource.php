@@ -245,6 +245,7 @@ class SalesOrderResource extends Resource
                                             ->toArray();
                                         $query->whereNotIn('id', $selectedIds);
                                     },
+                                    dependsOn: ['data.items.*.product_id'],
                                 )->required(),
                             ])
                             ->action(function (array $data, Get $get, Set $set, $livewire) {

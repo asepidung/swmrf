@@ -11,14 +11,21 @@
         const simpanan = new Map();
 
         // Semua baris satu repeater memakai daftar yang sama: data.items.<uuid>.product_id -> data.items.*.product_id
-        const isi = ($wire, path) => {
-            const kunci = $wire.$id + '|' + path.replace(/\.(record-\d+|\d+|[0-9a-f]{8}-[0-9a-f-]{27,})(?=\.)/gi, '.*');
+        // `gantung`: isi form yang menentukan daftarnya; tiap nilai punya simpanan sendiri.
+        const nilaiForm = ($wire, path) => {
+            const [induk, field] = path.split('.*.');
+            const nilai = $wire.$get(induk);
+            return field ? Object.values(nilai ?? {}).map((b) => String(b?.[field] ?? '')).filter(Boolean).sort() : String(nilai ?? '');
+        };
+
+        const isi = ($wire, path, gantung = []) => {
+            const kunci = $wire.$id + '|' + JSON.stringify(gantung.map((p) => nilaiForm($wire, p))) + '|' + path.replace(/\.(record-\d+|\d+|[0-9a-f]{8}-[0-9a-f-]{27,})(?=\.)/gi, '.*');
             if (! simpanan.has(kunci)) simpanan.set(kunci, { daftar: null, pada: 0, memuat: null });
             return simpanan.get(kunci);
         };
 
-        const muat = ($wire, path) => {
-            const s = isi($wire, path);
+        const muat = ($wire, path, gantung) => {
+            const s = isi($wire, path, gantung);
             if (! s.memuat) {
                 s.memuat = Promise.resolve($wire.getFormSelectOptions(path))
                     .then((hasil) => {
@@ -51,26 +58,26 @@
         };
 
         return {
-            warm: ($wire, path) => {
-                const s = isi($wire, path);
-                if (! s.daftar && ! s.memuat) muat($wire, path);
+            warm: ($wire, path, gantung) => {
+                const s = isi($wire, path, gantung);
+                if (! s.daftar && ! s.memuat) muat($wire, path, gantung);
             },
 
-            options: async ($wire, path, sekaliPakai, el) => {
-                const s = isi($wire, path);
+            options: async ($wire, path, sekaliPakai, gantung, el) => {
+                const s = isi($wire, path, gantung);
                 if (! s.daftar) {
-                    await muat($wire, path);
+                    await muat($wire, path, gantung);
 
                     // Kalau selama menunggu orang sudah mengetik, jangan menimpa hasil ketikannya dengan daftar penuh.
                     const cari = el?.querySelector('input.choices__input--cloned')?.value.trim();
-                    if (cari) return await window.swmMasterSelect.search($wire, path, cari, sekaliPakai);
+                    if (cari) return await window.swmMasterSelect.search($wire, path, cari, sekaliPakai, gantung);
                 }
-                else if (Date.now() - s.pada > SEGAR_MS) muat($wire, path);
+                else if (Date.now() - s.pada > SEGAR_MS) muat($wire, path, gantung);
                 return siapkan($wire, path, s.daftar ?? [], sekaliPakai);
             },
 
-            search: async ($wire, path, cari, sekaliPakai) => {
-                const s = isi($wire, path);
+            search: async ($wire, path, cari, sekaliPakai, gantung) => {
+                const s = isi($wire, path, gantung);
                 const kata = cari.toLowerCase();
                 const cocok = (s.daftar ?? []).filter((p) => String(p.label).toLowerCase().includes(kata));
 
@@ -80,10 +87,19 @@
                 return await $wire.getFormSelectSearchResults(path, cari);
             },
 
-            label: async ($wire, path) => {
+            label: async ($wire, path, gantung) => {
                 const nilai = String($wire.$get(path) ?? '');
-                const ada = (isi($wire, path).daftar ?? []).find((p) => String(p.value) === nilai);
+                const ada = (isi($wire, path, gantung).daftar ?? []).find((p) => String(p.value) === nilai);
                 return ada ? ada.label : await $wire.getFormSelectOptionLabel(path);
+            },
+
+            // Pilihan ganda: label semua nilai terpilih.
+            labels: async ($wire, path, gantung) => {
+                const nilai = Object.values($wire.$get(path) ?? []).map(String);
+                const peta = new Map((isi($wire, path, gantung).daftar ?? []).map((p) => [String(p.value), p]));
+                return nilai.every((n) => peta.has(n))
+                    ? nilai.map((n) => ({ ...peta.get(n) }))
+                    : await $wire.getFormSelectOptionLabels(path);
             },
         };
     })();
