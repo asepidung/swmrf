@@ -26,7 +26,7 @@ class LaporanPenjualan
      * Total penjualan per bulan dalam satu tahun, dalam rupiah.
      *
      * Yang dijumlahkan `salesAmount()`: nilai PENJUALAN -- subtotal ditambah
-     * biaya lain, dikurangi retur yang sudah disetujui. Uang muka tidak
+     * biaya lain, dikurangi potongan dan retur yang sudah disetujui. Uang muka tidak
      * mengurangi: uang muka sudah pemasukan penjualan, hanya dibayar lebih awal
      * (Owner, 24 Oktober 2026).
      *
@@ -52,7 +52,7 @@ class LaporanPenjualan
         $baris = Invoice::query()
             ->select('invoices.invoice_date')
             ->selectRaw(
-                'invoices.subtotal + invoices.charge '
+                'invoices.subtotal + invoices.charge - invoices.deduction '
                 .'- COALESCE(retur.kredit, 0) as ditagih'
             )
             ->leftJoinSub(

@@ -391,6 +391,12 @@
                         @endif
                     </tbody>
                     <tfoot>
+                        @if($record->deduction > 0)
+                        <tr>
+                            <td colspan="6" class="text-right font-weight-bold">Potongan :</td>
+                            <th class="text-right">-Rp {{ number_format($record->deduction, 2, ',', '.') }}</th>
+                        </tr>
+                        @endif
                         <tr>
                             <th colspan="3" class="text-right">{{ number_format($record->total_weight - $returBerat, 2, ',', '.') }} Kg</th>
                             <td colspan="3" class="text-right font-weight-bold">Grand Total :</td>

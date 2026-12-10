@@ -21,7 +21,7 @@ namespace App\Support;
  *
  *     subtotal = barang, sesudah diskon barisnya
  *     charge   = biaya tambahan, sesudah diskon barisnya
- *     balance  = subtotal + charge - uang muka - yang sudah dibayar
+ *     balance  = subtotal + charge - potongan - uang muka - yang sudah dibayar
  *
  * Bagian "yang sudah dibayar" TIDAK dihitung di sini. Form tidak tahu
  * apa-apa tentang pembayaran pelanggan, jadi `balance` yang dihasilkannya

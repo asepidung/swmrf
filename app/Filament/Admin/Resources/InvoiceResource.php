@@ -196,6 +196,11 @@ class InvoiceResource extends Resource
                             ->default(fn () => static::billableLines(
                                 request()->query('delivery_order_receipt_id'),
                             )),
+
+                        // Total tepat di bawah kolomnya masing-masing (Ayah, 10 Desember 2026).
+                        Forms\Components\Placeholder::make('items_total')
+                            ->hiddenLabel()
+                            ->content(fn (Forms\Get $get) => static::totalRow(static::sumLines($get('items') ?? [], 'weight'), __('Weight'), ' Kg')),
                     ]),
 
                 Forms\Components\Section::make(__('Other Charges (Shipping, etc.)'))
@@ -256,67 +261,66 @@ class InvoiceResource extends Resource
                             ->default([])
                             ->live(onBlur: true)
                             ->afterStateUpdated(fn (callable $get, callable $set) => self::updateTotals($get, $set)),
+
+                        Forms\Components\Placeholder::make('charges_total')
+                            ->hiddenLabel()
+                            ->visible(fn (Forms\Get $get): bool => count($get('additionalCharges') ?? []) > 0)
+                            ->content(fn (Forms\Get $get) => static::totalRow(static::sumLines($get('additionalCharges') ?? [], 'qty'))),
                     ]),
+
+                // Kolom total yang tersimpan. Tidak tampil: angkanya sudah terbaca di baris TOTAL tiap tabel, dan server
+                // menghitungnya ulang saat disimpan (K-03).
+                Forms\Components\Hidden::make('total_weight')
+                    ->default(fn () => \App\Models\DeliveryOrderReceipt::find(request()->query('delivery_order_receipt_id'))?->total_weight ?? 0.0),
+                // subtotal = barang saja, sesudah diskon barisnya.
+                Forms\Components\Hidden::make('subtotal')->default(fn () => static::initialTotal('subtotal')),
+                Forms\Components\Hidden::make('charge')->default(0),
+                Forms\Components\Hidden::make('total_discount')->default(fn () => static::initialTotal('total_discount')),
+                // balance TIDAK dikirim ke basis data: kolom itu milik Invoice::recalculate(), yang juga memperhitungkan
+                // pembayaran pelanggan. Selama form ikut menulisnya, menyunting invoice menghapus pembayarannya.
+                Forms\Components\Hidden::make('balance')
+                    ->dehydrated(false)
+                    ->default(fn () => static::initialTotal('balance')),
 
                 Forms\Components\Section::make()
                     ->schema([
-                        // Semua angka uang berdiri dalam SATU kolom di kanan,
-                        // satu baris masing-masing, dibaca dari atas ke bawah
-                        // seperti struk: berat, barang, biaya, diskon, uang
-                        // muka, lalu yang benar-benar ditagihkan.
-                        //
-                        // Sebelumnya empat di antaranya dijejalkan ke satu
-                        // baris. Kotaknya jadi terlalu sempit untuk angka
-                        // jutaan, dan "1.200.000" terpotong menjadi "1.200.0" --
-                        // angka yang salah baca, bukan sekadar tampilan sesak.
-                        //
-                        // Letak kanannya dipasang dengan columnStart, BUKAN
-                        // dengan placeholder kosong sebagai pengganjal. Di
-                        // layar sempit gridnya menjadi satu kolom, dan
-                        // pengganjal seperti itu berubah menjadi baris kosong
-                        // yang ikut memakan tempat.
+                        // Hanya yang BISA DIISI yang berbentuk kotak (Ayah, 10 Desember 2026). Letak kanannya memakai
+                        // columnStart, bukan placeholder kosong yang di layar sempit menjadi baris kosong.
                         Forms\Components\Grid::make(['default' => 1, 'lg' => 12])
                             ->schema([
-                                Forms\Components\TextInput::make('total_weight')
-                                    ->label(__('Total Weight'))
+                                // Potongan rupiah: bukan uang masuk, jadi tidak boleh dititipkan ke DP.
+                                static::money('deduction')
                                     ->hiddenLabel()
-                                    ->prefix('Total')
-                                    ->suffix('Kg')
-                                    ->disabled()
-                                    ->dehydrated(true)
-                                    ->extraInputAttributes(['class' => 'text-right'])
-                                    ->default(fn () => \App\Models\DeliveryOrderReceipt::find(request()->query('delivery_order_receipt_id'))?->total_weight ?? 0.0)
-                                    ->columnSpan(['default' => 'full', 'lg' => 5])
-                                    ->columnStart(['lg' => 8]),
-
-                                static::money('subtotal')
-                                    ->hiddenLabel()
-                                    // Dulu berlabel "Total Amount" padahal isinya
-                                    // kadang barang saja, kadang barang ditambah
-                                    // biaya tambahan. Sekarang isinya pasti barang
-                                    // saja, dan labelnya mengatakan itu.
-                                    ->prefix(__('Products'))
-                                    ->disabled()
-                                    ->dehydrated(true)
-                                    ->default(fn () => static::initialTotal('subtotal'))
-                                    ->columnSpan(['default' => 'full', 'lg' => 5])
-                                    ->columnStart(['lg' => 8]),
-
-                                static::money('charge')
-                                    ->hiddenLabel()
-                                    ->prefix(__('Charges'))
-                                    ->disabled()
-                                    ->dehydrated(true)
+                                    ->prefix(__('Deduction'))
                                     ->default(0)
+                                    ->dehydrateStateUsing(fn ($state): int => (int) round(InvoiceTotals::number($state)))
+                                    ->rules([
+                                        'numeric',
+                                        'gte:0',
+                                        fn (Forms\Get $get, ?Invoice $record): \Closure => function (string $attribute, $value, \Closure $fail) use ($get, $record): void {
+                                            $batas = static::sumLines($get('items') ?? [], 'weight')['amount']
+                                                + static::sumLines($get('additionalCharges') ?? [], 'qty')['amount']
+                                                - InvoiceTotals::number($get('down_payment'))
+                                                - (float) ($record?->returnedAmount() ?? 0);
+
+                                            if ((float) $value > 0 && (float) $value > $batas) {
+                                                $fail(__('The deduction cannot be more than the bill (Rp :max).', ['max' => number_format(max($batas, 0), 0, ',', '.')]));
+                                            }
+                                        },
+                                    ])
+                                    ->extraInputAttributes(['class' => 'text-right', 'inputmode' => 'numeric', 'onfocus' => 'this.select()'])
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(fn (callable $get, callable $set) => self::updateTotals($get, $set))
                                     ->columnSpan(['default' => 'full', 'lg' => 5])
                                     ->columnStart(['lg' => 8]),
 
-                                static::money('total_discount')
+                                Forms\Components\TextInput::make('deduction_reason')
                                     ->hiddenLabel()
-                                    ->prefix(__('Total Disc'))
-                                    ->disabled()
-                                    ->dehydrated(true)
-                                    ->default(fn () => static::initialTotal('total_discount'))
+                                    ->prefix(__('Reason'))
+                                    ->validationAttribute(__('Reason'))
+                                    ->visible(fn (Forms\Get $get): bool => InvoiceTotals::number($get('deduction')) > 0)
+                                    ->required()
+                                    ->maxLength(255)
                                     ->columnSpan(['default' => 'full', 'lg' => 5])
                                     ->columnStart(['lg' => 8]),
 
@@ -333,19 +337,12 @@ class InvoiceResource extends Resource
                                     ->columnSpan(['default' => 'full', 'lg' => 5])
                                     ->columnStart(['lg' => 8]),
 
-                                static::money('balance')
+                                Forms\Components\Placeholder::make('total_billed')
                                     ->hiddenLabel()
-                                    ->prefix(__('Total Billed'))
-                                    ->disabled()
-                                    // TIDAK dikirim ke basis data. Kolom ini
-                                    // milik Invoice::recalculate() sepenuhnya,
-                                    // karena ia juga menampung pembayaran
-                                    // pelanggan -- dan form tidak tahu apa-apa
-                                    // tentang itu. Selama form ikut menulisnya,
-                                    // menyunting invoice yang sudah dicicil
-                                    // menghapus pembayarannya.
-                                    ->dehydrated(false)
-                                    ->default(fn () => static::initialTotal('balance'))
+                                    ->content(fn (Forms\Get $get) => new \Illuminate\Support\HtmlString(
+                                        '<div class="font-bold" style="display:flex;justify-content:space-between;gap:1rem;border-top:2px solid currentColor;padding:.75rem .75rem 0;font-size:1.25rem">'
+                                        .'<span>'.e(__('Total Billed')).'</span><span>'.number_format((float) $get('balance'), 0, ',', '.').'</span></div>'
+                                    ))
                                     ->columnSpan(['default' => 'full', 'lg' => 5])
                                     ->columnStart(['lg' => 8]),
                             ]),
@@ -412,6 +409,54 @@ class InvoiceResource extends Resource
             ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
             ->stripCharacters('.')
             ->extraInputAttributes(['class' => 'text-right', 'inputmode' => 'numeric']);
+    }
+
+    /**
+     * Jumlah seluruh baris (barang atau biaya tambahan) dari isi form.
+     *
+     * @param  array<int|string, mixed>  $rows
+     * @return array{quantity: float, discount_rp: float, amount: float}
+     */
+    protected static function sumLines(array $rows, string $quantityKey): array
+    {
+        $jumlah = ['quantity' => 0.0, 'discount_rp' => 0.0, 'amount' => 0.0];
+
+        foreach ($rows as $row) {
+            $quantity = InvoiceTotals::quantity($row[$quantityKey] ?? 0);
+            $line = InvoiceTotals::line($quantity, InvoiceTotals::number($row['price'] ?? 0), InvoiceTotals::percent($row['discount_percent'] ?? 0));
+
+            $jumlah['quantity'] += $quantity;
+            $jumlah['discount_rp'] += $line['discount_rp'];
+            $jumlah['amount'] += $line['amount'];
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * Baris TOTAL yang sejajar dengan kolom repeater di atasnya (3-2-2-1-2-2 dari 12, jarak dan bantalan sama dengan kartu
+     * repeater Filament). Di layar sempit kolomnya bertumpuk, jadi tampil sebagai teks berlabel.
+     *
+     * @param  array{quantity: float, discount_rp: float, amount: float}  $total
+     */
+    protected static function totalRow(array $total, ?string $quantityLabel = null, string $unit = ''): \Illuminate\Support\HtmlString
+    {
+        $rp = fn (float $nilai): string => number_format($nilai, 0, ',', '.');
+        $quantity = $quantityLabel ? number_format($total['quantity'], 2, ',', '.').$unit : '';
+        $sel = fn (int $lebar, string $isi): string => '<div style="grid-column:span '.$lebar.' / span '.$lebar.';text-align:right;padding-right:.75rem">'.$isi.'</div>';
+
+        $lebar = '<div class="swm-wide-only font-bold text-sm" style="grid-template-columns:repeat(12,minmax(0,1fr));gap:1.5rem;padding:0 1rem">'
+            .'<div style="grid-column:span 3 / span 3;padding-left:.75rem">'.e(strtoupper(__('Total'))).'</div>'
+            .$sel(2, e($quantity)).$sel(2, '').$sel(1, '').$sel(2, $rp($total['discount_rp'])).$sel(2, $rp($total['amount']))
+            .'</div>';
+
+        $sempit = collect([
+            $quantityLabel ? e($quantityLabel).' '.e($quantity) : null,
+            $total['discount_rp'] > 0 ? e(__('Disc Rp')).' '.$rp($total['discount_rp']) : null,
+            e(__('Total')).' '.$rp($total['amount']),
+        ])->filter()->implode(' &middot; ');
+
+        return new \Illuminate\Support\HtmlString($lebar.'<div class="lg:hidden font-bold text-sm">'.$sempit.'</div>');
     }
 
     /**
@@ -483,7 +528,7 @@ class InvoiceResource extends Resource
         $state['subtotal'] = $subtotal;
         $state['total_discount'] = $totalDiscount;
         $state['charge'] = $charge;
-        $state['balance'] = round($subtotal + $charge - InvoiceTotals::number($state['down_payment'] ?? 0), 0);
+        $state['balance'] = round($subtotal + $charge - InvoiceTotals::number($state['deduction'] ?? 0) - InvoiceTotals::number($state['down_payment'] ?? 0), 0);
 
         return $state;
     }
@@ -551,7 +596,7 @@ class InvoiceResource extends Resource
         // Hanya untuk ditampilkan. Field balance tidak dikirim ke basis data,
         // karena angka sebenarnya juga memperhitungkan pembayaran pelanggan --
         // dan form tidak tahu apa-apa tentang itu.
-        $rootSet('balance', round($subtotal + $charge - $downPayment, 0));
+        $rootSet('balance', round($subtotal + $charge - InvoiceTotals::number($rootGet('deduction')) - $downPayment, 0));
     }
 
     /**
@@ -831,9 +876,10 @@ class InvoiceResource extends Resource
                 Tables\Columns\TextColumn::make('subtotal')
                     ->label(__('Invoice Amount'))
                     ->getStateUsing(fn (Invoice $record): float => $record->documentAmountAfterReturns())
-                    ->description(fn (Invoice $record): ?string => ($retur = $record->returnedAmount()) > 0
-                        ? __('Reduced by Return').': -'.number_format($retur, 0, ',', '.')
-                        : null)
+                    ->description(fn (Invoice $record): ?string => collect([
+                        ($retur = $record->returnedAmount()) > 0 ? __('Reduced by Return').': -'.number_format($retur, 0, ',', '.') : null,
+                        $record->deduction > 0 ? __('Deduction').': -'.number_format($record->deduction, 0, ',', '.') : null,
+                    ])->filter()->implode(' · ') ?: null)
                     ->numeric(0, ',', '.')
                     ->sortable()
                     ->alignEnd(),
@@ -925,18 +971,19 @@ class InvoiceResource extends Resource
                             $writer->openToFile('php://output');
                             $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues([
                                 __('Invoice Number'), __('Customer'), __('Invoice Date'), __('PO Number'), __('DO Number'),
-                                __('Subtotal'), __('Charges'), __('Returns'), __('Invoice Amount'), __('Status'), __('Created By'),
+                                __('Subtotal'), __('Charges'), __('Deduction'), __('Returns'), __('Invoice Amount'), __('Status'), __('Created By'),
                             ]));
 
-                            $totals = [0.0, 0.0, 0.0, 0.0];
+                            $totals = [0.0, 0.0, 0.0, 0.0, 0.0];
 
                             foreach ($query->lazy(200) as $invoice) {
                                 $retur = $invoice->returnedAmount();
                                 $nilai = $invoice->documentAmountAfterReturns();
                                 $totals[0] += (float) $invoice->subtotal;
                                 $totals[1] += (float) $invoice->charge;
-                                $totals[2] += $retur;
-                                $totals[3] += $nilai;
+                                $totals[2] += (float) $invoice->deduction;
+                                $totals[3] += $retur;
+                                $totals[4] += $nilai;
 
                                 $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues([
                                     $invoice->invoice_number,
@@ -946,6 +993,7 @@ class InvoiceResource extends Resource
                                     $invoice->delivery_order_number ?? '',
                                     (float) $invoice->subtotal,
                                     (float) $invoice->charge,
+                                    (float) $invoice->deduction,
                                     $retur,
                                     $nilai,
                                     Invoice::statusLabel($invoice->status),
@@ -954,7 +1002,7 @@ class InvoiceResource extends Resource
                             }
 
                             $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues([
-                                __('Total'), '', '', '', '', $totals[0], $totals[1], $totals[2], $totals[3],
+                                __('Total'), '', '', '', '', $totals[0], $totals[1], $totals[2], $totals[3], $totals[4],
                             ]));
                             $writer->close();
                         }, 'invoice_'.now()->format('Ymd_His').'.xlsx');
