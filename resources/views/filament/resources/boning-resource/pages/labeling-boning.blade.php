@@ -155,9 +155,47 @@
             setTimeout(() => {
                 window.focus();
                 const pilihan = document.querySelector('.product-select-container .choices');
-                if (pilihan) pilihan.focus();
+                if (! pilihan) return;
+
+                // Buka daftarnya: kotak pencarian langsung terfokus dan berkedip, sama seperti saat halaman baru dibuka.
+                // Sekadar memfokus `.choices` tidak menampilkan kursor, dan huruf pertama tidak ikut menyaring daftar.
+                const select = window.Alpine ? Alpine.$data(pilihan).select : null;
+
+                sorotanDigeser = false;
+
+                if (select) {
+                    // Jangan ditutup dulu: tutup dan buka Choices.js memakai requestAnimationFrame dan saling membatalkan.
+                    if (select.dropdown.isActive) {
+                        select.input.focus();
+                    } else {
+                        select.showDropdown();
+                    }
+                } else {
+                    pilihan.focus();
+                }
             }, 100);
         }
+
+        // Daftar yang baru terbuka menyorot barang PERTAMA, bukan barang terpilih: Enter tanpa mengetik akan mengganti barang
+        // diam-diam dan labelnya salah. Enter di kotak kosong berarti "barang tetap", lanjut ke kolom berat.
+        let sorotanDigeser = false;
+
+        document.addEventListener('keydown', function (e) {
+            const pilihan = e.target.closest && e.target.closest('.product-select-container .choices');
+            if (! pilihan) return;
+
+            if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) sorotanDigeser = true;
+            if (e.key !== 'Enter' || sorotanDigeser) return;
+
+            const cari = pilihan.querySelector('input.choices__input--cloned');
+            const select = window.Alpine ? Alpine.$data(pilihan).select : null;
+            if (! select || ! select.getValue(true) || (cari && cari.value.trim() !== '')) return;
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            select.hideDropdown(true);
+            document.getElementById('qty_input_field')?.focus();
+        }, true);
 
         // Hanya sesudah cetak selesai, TIDAK saat tabel disegarkan: saat itu label sedang disiapkan untuk dicetak.
         document.addEventListener('label-printed', fokusKeBarang);
