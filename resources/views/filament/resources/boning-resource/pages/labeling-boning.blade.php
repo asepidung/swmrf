@@ -148,8 +148,12 @@
 
         // Sesudah simpan DAN sesudah dialog cetak tertutup, kursor kembali ke Barang (keluhan Ayah, 8 Desember 2026).
         // Dropdown Barang memakai Choices.js: yang bisa difokus adalah div `.choices`, bukan input di dalamnya.
+        //
+        // window.focus() dulu: cetak dijalankan di iframe tersembunyi, dan fokus keyboard tertinggal di sana sesudah dialog
+        // cetak tertutup. Tanpa itu kursor tampak di Barang tetapi ketikan tidak masuk (keluhan boning, 10 Desember 2026).
         function fokusKeBarang() {
             setTimeout(() => {
+                window.focus();
                 const pilihan = document.querySelector('.product-select-container .choices');
                 if (pilihan) pilihan.focus();
             }, 100);

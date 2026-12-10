@@ -25,9 +25,19 @@
                     try {
                         // Fokus baru boleh dikembalikan ke halaman SESUDAH dialog cetak tertutup (afterprint). Memindahkan
                         // fokus selagi pratinjau cetak disiapkan membuat dialognya lambat muncul (keluhan boning, 8 Desember 2026).
-                        frame.contentWindow.onafterprint = () => document.dispatchEvent(new CustomEvent('label-printed'));
+                        //
+                        // Sekali saja per label: sebagian browser tidak memicu afterprint di iframe, jadi sesudah print()
+                        // kembali (dialog tertutup) peristiwanya dikirim juga.
+                        let sudah = false;
+                        const selesaiCetak = () => {
+                            if (sudah) return;
+                            sudah = true;
+                            document.dispatchEvent(new CustomEvent('label-printed'));
+                        };
+                        frame.contentWindow.onafterprint = selesaiCetak;
                         frame.contentWindow.focus();
                         frame.contentWindow.print();
+                        setTimeout(selesaiCetak, 0);
                     } catch (e) {}
                     selesai();
                 };
