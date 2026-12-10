@@ -280,6 +280,12 @@ class AdminPanelProvider extends PanelProvider
                 fn (): \Illuminate\Contracts\View\View => view('filament.admin.missing-color-utilities'),
             )
 
+            // Daftar dropdown master disimpan di browser (lihat view-nya).
+            ->renderHook(
+                \Filament\View\PanelsRenderHook::HEAD_END,
+                fn (): \Illuminate\Contracts\View\View => view('filament.admin.master-select-script'),
+            )
+
             // Tampilan tabel Stock Overview. Dulu tinggal di dalam salinan
             // view tabel Filament; seratus lima baris CSS yang tidak ada
             // urusannya dengan versi Filament. Penjelasan lengkapnya di

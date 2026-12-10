@@ -208,7 +208,7 @@ class MasterSelectTest extends TestCase
     }
 
     /** @test */
-    public function the_opening_list_is_capped_but_typing_still_finds_the_rest(): void
+    public function the_list_is_complete_but_not_embedded_in_the_page(): void
     {
         $this->actingAs($this->user);
 
@@ -221,7 +221,10 @@ class MasterSelectTest extends TestCase
 
         $field = $this->field($test, 'material_id');
 
-        $this->assertCount(MasterSelect::LIMIT, $field->getOptions(), 'Daftar awal tidak boleh memuat seluruh master.');
+        // Daftarnya diambil sekali lewat Livewire lalu disaring di browser, jadi harus lengkap ...
+        $this->assertCount(MasterSelect::LIMIT + 10, $test->instance()->getFormSelectOptions($field->getStatePath()));
+        // ... dan tidak ikut ke HTML tiap baris.
+        $test->assertDontSee('BAHAN 001')->assertSee('swmMasterSelect?.options', false);
         $this->assertContains(sprintf('BAHAN %03d', MasterSelect::LIMIT + 10), $field->getSearchResults('bahan 060'));
     }
 

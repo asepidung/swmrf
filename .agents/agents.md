@@ -7979,3 +7979,7 @@ Keputusan Ayah: perintah pengosong data pelatihan DIHAPUS beserta tesnya. Aplika
 - **CFG-01:** `SESSION_SECURE_COOKIE=true` sudah dipasang di `.env` coba. DP lama di produksi: dua SO pelanggan id 11 (SO#260037, SO#260038) dibiarkan sebagai riwayat. PL-01 dan ST-02 diperiksa di VPS: tidak ada masalah.
 - **Potongan invoice (Ayah, 10 Desember 2026):** `invoices.deduction` + `deduction_reason` (wajib bila ada potongan, paling besar sebesar tagihan). Mengurangi tagihan, piutang, dan omzet Sales Report; bukan DP karena DP adalah uang masuk. Di laporan HPP Penjualan potongan dibagi ke produk sebanding nilai barangnya.
 - **OWNER-01 (4 Desember 2026):** Owner (`users.is_owner`, kini `saepullrock` dan `rafi`) boleh mengubah hak akses akunnya sendiri; akun lain tetap tidak. Kolom tidak ada di `$fillable` (hanya ditandai lewat migrasi).
+
+## Dropdown master disimpan di browser (Ayah, 10 Desember 2026)
+
+Keluhan: dropdown product saat membuat request lemot. Database cepat (2 ms); yang lambat adalah bertanya ke server tiap dibuka dan tiap ketikan. `MasterSelect` kini memakai view sendiri (`filament.forms.components.master-select`, salinan select Filament) dan `window.swmMasterSelect`: daftar diambil sekali per halaman, disaring di browser, disegarkan di latar saat dibuka. Janji issue #512 tetap (master baru ketemu tanpa refresh): tidak ada yang cocok, atau yang diketik angka (kode), tetap bertanya ke server. Dropdown yang batasannya bergantung isi form (`scope` tanpa `fixedScope`) tetap ke server.
