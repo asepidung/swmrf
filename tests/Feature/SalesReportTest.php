@@ -108,8 +108,11 @@ class SalesReportTest extends TestCase
         $this->invoice('2026-03-05', 10_000_000, charge: 250_000, dp: 1_000_000);
         $this->invoice('2026-03-20', 4_000_000);
         $this->invoice('2026-07-01', 7_500_000, dp: 500_000);
+        Invoice::whereMonth('invoice_date', 7)->firstOrFail()->update(['deduction' => 300_000, 'deduction_reason' => 'nego']);
 
         $bulanan = LaporanPenjualan::totalPerBulan(2026);
+
+        $this->assertEqualsWithDelta(7_200_000.0, $bulanan[7], 0.01, 'Potongan harus mengurangi penjualan.');
 
         foreach ([3, 7] as $bulan) {
             $dariModel = Invoice::query()

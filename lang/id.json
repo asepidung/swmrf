@@ -2061,5 +2061,7 @@
     "Usage cancelled, stock returned": "Pemakaian dibatalkan, stok dikembalikan",
     "This document has already been cancelled.": "Dokumen ini sudah dibatalkan.",
     "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "Opname material tanggal :date sudah menghitung material ini, jadi pemakaian ini tidak bisa dibatalkan lagi.",
-    "Head": "Ekor"
+    "Head": "Ekor",
+    "Deduction": "Potongan",
+    "The deduction cannot be more than the bill (Rp :max).": "Potongan tidak boleh melebihi tagihan (Rp :max)."
 }

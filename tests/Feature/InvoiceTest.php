@@ -202,12 +202,11 @@ class InvoiceTest extends TestCase
                 // lewat mutateFormDataBeforeCreate(). Nilainya dicek di bawah
                 // pada record yang sudah tersimpan.
                 'total_weight' => 10.0,
-                // Field uang kini bermask, jadi state form-nya teks
-                // berpemisah ribuan -- bukan float mentah.
-                'subtotal' => '1.000.000',
-                'total_discount' => '0',
+                // Total kini field tersembunyi tanpa mask (baris TOTAL yang tampil), jadi angka mentah.
+                'subtotal' => 1000000.0,
+                'total_discount' => 0.0,
                 'tax' => 0.0, // Non-taxable
-                'balance' => '1.000.000',
+                'balance' => 1000000.0,
             ]);
 
         // K-05: DP invoice dibatasi DP yang tercatat di SO-nya, jadi SO diberi DP sebelum DP diketik di invoice.
@@ -284,8 +283,8 @@ class InvoiceTest extends TestCase
                 // dibiarkan sama persis seperti sebelum diskonnya dipindahkan
                 // dari pencocokan nama ke data -- yang berubah asal-usulnya,
                 // bukan hasilnya.
-                'subtotal' => '1.960.000',
-                'total_discount' => '40.000',
+                'subtotal' => 1960000.0,
+                'total_discount' => 40000.0,
                 // Tidak ada baris 'tax' di sini karena memang tidak boleh ada:
                 // Wijaya Meat berstatus nonPKP, sehingga invoice dan penjualan
                 // tidak dikenai PPN. Pajak hanya relevan pada pembelian
@@ -293,7 +292,7 @@ class InvoiceTest extends TestCase
                 // tidak terpakai di sisi penjualan (`customers.is_taxable`
                 // sudah dihapus 15 September 2026), jadi balance = subtotal
                 // tanpa tambahan pajak.
-                'balance' => '1.960.000',
+                'balance' => 1960000.0,
             ]);
 
         $items = $lw->get('data.items');

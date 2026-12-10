@@ -104,6 +104,8 @@ class Invoice extends Model
         'total_discount',
         'tax',
         'charge',
+        'deduction',
+        'deduction_reason',
         'down_payment',
         'paid_amount',
         'balance',
@@ -120,6 +122,7 @@ class Invoice extends Model
         'total_discount' => 'float',
         'tax' => 'float',
         'charge' => 'float',
+        'deduction' => 'float',
         'down_payment' => 'float',
         'paid_amount' => 'float',
         'balance' => 'float',
@@ -374,7 +377,7 @@ class Invoice extends Model
      */
     public function documentAmount(): float
     {
-        return (float) $this->subtotal + (float) $this->charge;
+        return (float) $this->subtotal + (float) $this->charge - (float) $this->deduction;
     }
 
     /** Nilai dokumen dikurangi retur jual yang sudah disetujui: angka yang sama dengan Grand Total di cetakan (Owner, 9 November 2026). */
@@ -414,6 +417,8 @@ class Invoice extends Model
     {
         return (float) $this->subtotal
             + (float) $this->charge
+            // Potongan rupiah (Ayah, 10 Desember 2026): mengurangi tagihan, piutang, dan omzet.
+            - (float) $this->deduction
             // Barang yang dikembalikan pelanggan tidak jadi ditagihkan.
             //
             // Dikurangkan DI SINI, bukan dengan mengubah baris invoicenya.
@@ -658,6 +663,11 @@ class Invoice extends Model
         // yang dikirim form. Inilah yang membuat menyunting invoice tidak bisa
         // lagi menghapus pembayaran yang sudah diterima.
         static::saving(function (Invoice $model) {
+            if ((float) $model->deduction <= 0) {
+                $model->deduction = 0;
+                $model->deduction_reason = null;
+            }
+
             $model->recalculate();
         });
 
