@@ -78,7 +78,8 @@ class CostReports
      * - `sales` null = surat jalan belum ditagih; margin tidak dihitung.
      * - Barcode yang belum bernilai dihitung terpisah (`unvalued_*`); margin baris
      *   itu juga tidak dihitung, karena HPP-nya belum lengkap.
-     * - Retur belum memengaruhi laporan ini.
+     * - Retur yang disetujui mengurangi penjualan dan HPP; potongan rupiah invoice
+     *   mengurangi penjualan, dibagi ke barang sesuai nilainya.
      *
      * @return array{
      *     from: string,
@@ -129,6 +130,7 @@ class CostReports
 
         foreach ($orders as $order) {
             $invoice = $invoices->get($order->receipt?->id);
+            $deductions = $invoice ? self::deductionPerProduct($invoice) : [];
 
             foreach (($order->tally?->items ?? collect())->groupBy('product_id') as $pid => $items) {
                 if ($productId && (int) $pid !== $productId) {
@@ -175,7 +177,7 @@ class CostReports
                 }
 
                 if ($sales !== null) {
-                    $sales = round($sales - $returnedSales, 2);
+                    $sales = round($sales - $returnedSales - ($deductions[$pid] ?? 0.0), 2);
                 }
 
                 $hpp -= $returnedHpp;
@@ -209,6 +211,29 @@ class CostReports
             'by_customer' => self::group($rows, 'customer_id', 'customer'),
             'by_product' => self::group($rows, 'product_id', 'product'),
         ];
+    }
+
+    /**
+     * Potongan rupiah invoice dibagi ke produknya sebanding nilai barang (Ayah, 10 Desember 2026). Sisa pembulatan
+     * jatuh ke produk bernilai terbesar, jadi jumlahnya selalu persis sebesar potongannya.
+     *
+     * @return array<int, float> product_id => potongan
+     */
+    private static function deductionPerProduct(Invoice $invoice): array
+    {
+        $deduction = (float) $invoice->deduction;
+        $amounts = $invoice->items->groupBy('product_id')->map(fn ($items): float => (float) $items->sum('amount'))->filter(fn (float $a): bool => $a > 0)->sortDesc();
+        $total = $amounts->sum();
+
+        if ($deduction <= 0 || $total <= 0) {
+            return [];
+        }
+
+        $shares = $amounts->map(fn (float $amount): float => round($deduction * $amount / $total, 2))->all();
+        $largest = array_key_first($shares);
+        $shares[$largest] = round($shares[$largest] + $deduction - array_sum($shares), 2);
+
+        return $shares;
     }
 
     /**

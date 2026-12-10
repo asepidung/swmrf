@@ -256,6 +256,31 @@ class CostReportsTest extends TestCase
     }
 
     /** @test */
+    public function an_invoice_deduction_is_split_over_the_products_by_their_value(): void
+    {
+        $this->stock('A1', $this->tl, $this->jonggol, 10, 50000);
+        $this->stock('B1', $this->cr, $this->jonggol, 10, 20000);
+        $do = $this->deliveryOrder([['A1', $this->tl, 10], ['B1', $this->cr, 10]], 1000000);
+
+        $invoice = Invoice::where('delivery_order_receipt_id', $do->receipt->id)->firstOrFail();
+        InvoiceItem::create(['invoice_id' => $invoice->id, 'product_id' => $this->cr->id, 'box' => 1, 'weight' => 10, 'price' => 50000, 'amount' => 500000]);
+        $invoice->update(['subtotal' => 1500000, 'deduction' => 100000, 'deduction_reason' => 'nego']);
+
+        $report = $this->salesCost();
+        $tl = collect($report['rows'])->firstWhere('product', 'TENDERLOIN');
+        $cr = collect($report['rows'])->firstWhere('product', 'CUBE ROLL');
+
+        // 100.000 dibagi 2 : 1.
+        $this->assertEqualsWithDelta(933333.33, $tl['sales'], 0.001);
+        $this->assertEqualsWithDelta(466666.67, $cr['sales'], 0.001);
+        $this->assertEqualsWithDelta(433333.33, $tl['margin'], 0.001);
+        $this->assertEqualsWithDelta(1400000.0, $report['total']['sales'], 0.001, 'Jumlahnya persis nilai barang dikurangi potongan.');
+
+        // Disaring satu produk, bagiannya tetap sama.
+        $this->assertEqualsWithDelta(466666.67, $this->salesCost(product: $this->cr->id)['total']['sales'], 0.001);
+    }
+
+    /** @test */
     public function the_cost_is_read_when_the_report_is_made_so_a_backfill_shows_up_at_once(): void
     {
         BarcodeCost::create(['barcode' => 'S1', 'product_id' => $this->tl->id, 'cost_per_kg' => null, 'source_type' => 'boning']);
