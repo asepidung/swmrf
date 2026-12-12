@@ -63,31 +63,24 @@ class Preparation extends Page
     {
         $tanggal = $this->tanggalAman();
         $groups = PenyiapanBarang::kelompok($tanggal, $this->per);
-        $perCustomer = $this->per === 'customer';
 
-        return response()->streamDownload(function () use ($groups, $tanggal, $perCustomer): void {
+        // Data polos tanpa baris Subtotal/Total, supaya bisa langsung di-pivot di Excel
+        // (baris Subtotal ikut terjumlah dan totalnya jadi dobel -- Ayah, 12 Desember 2026).
+        return response()->streamDownload(function () use ($groups, $tanggal): void {
             $writer = new \OpenSpout\Writer\XLSX\Writer();
             $writer->openToFile('php://output');
             $row = fn (array $values) => \OpenSpout\Common\Entity\Row::fromValues($values);
 
-            $writer->addRow($row([__('Preparation'), __('Delivery Date'), $tanggal]));
             $writer->addRow($row([
-                $perCustomer ? __('Customer') : __('Product'),
-                $perCustomer ? __('Product') : __('Customer'),
-                __('SO Number'), __('Ordered').' (Kg)', __('Tallied').' (Kg)', __('Remaining').' (Kg)',
+                __('Delivery Date'), __('Customer'), __('Product'), __('SO Number'),
+                __('Ordered').' (Kg)', __('Tallied').' (Kg)', __('Remaining').' (Kg)',
             ]));
 
-            $total = ['ordered' => 0.0, 'tallied' => 0.0, 'remaining' => 0.0];
             foreach ($groups as $g) {
                 foreach ($g['rows'] as $r) {
-                    $writer->addRow($row([$g['name'], $perCustomer ? $r['product'] : $r['customer'], $r['so'], $r['ordered'], $r['tallied'], $r['remaining']]));
-                }
-                $writer->addRow($row([$g['name'], __('Subtotal'), '', $g['ordered'], $g['tallied'], $g['remaining']]));
-                foreach ($total as $k => $v) {
-                    $total[$k] = $v + $g[$k];
+                    $writer->addRow($row([$tanggal, $r['customer'], $r['product'], $r['so'], $r['ordered'], $r['tallied'], $r['remaining']]));
                 }
             }
-            $writer->addRow($row([__('Total'), '', '', round($total['ordered'], 2), round($total['tallied'], 2), round($total['remaining'], 2)]));
             $writer->close();
         }, 'Penyiapan_'.$tanggal.'.xlsx');
     }

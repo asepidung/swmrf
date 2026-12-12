@@ -112,6 +112,34 @@ class TallyPreparationTest extends TestCase
         $this->actingAs($this->user)->get('/admin/tallies')->assertSee(__('Preparation'));
     }
 
+    public function test_the_excel_is_plain_data_without_subtotal_rows_so_it_can_be_pivoted(): void
+    {
+        $this->so('TOKO A', '2026-12-13', [[$this->chuck, 100], [$this->rump, 20]]);
+        $this->so('TOKO B', '2026-12-13', [[$this->chuck, 50]]);
+
+        $page = new Preparation();
+        $page->tanggal = '2026-12-13';
+        $page->per = 'customer';
+        ob_start();
+        $page->downloadExcel()->sendContent();
+        $file = tempnam(sys_get_temp_dir(), 'pny').'.xlsx';
+        file_put_contents($file, ob_get_clean());
+
+        $reader = new \OpenSpout\Reader\XLSX\Reader();
+        $reader->open($file);
+        $rows = [];
+        foreach ($reader->getSheetIterator() as $sheet) {
+            foreach ($sheet->getRowIterator() as $r) {
+                $rows[] = $r->toArray();
+            }
+        }
+        $reader->close();
+
+        $this->assertCount(4, $rows, 'Satu judul + tiga baris data, tanpa Subtotal/Total.');
+        $this->assertEqualsWithDelta(170.0, array_sum(array_column(array_slice($rows, 1), 4)), 0.001);
+        $this->assertNotContains(__('Subtotal'), array_merge(...$rows));
+    }
+
     public function test_it_needs_the_tally_view_permission(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'employee', 'is_active' => true]))
