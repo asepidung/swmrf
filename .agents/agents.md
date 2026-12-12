@@ -7986,3 +7986,4 @@ Keluhan: dropdown product saat membuat request lemot. Database cepat (2 ms); yan
 
 ## Penyiapan barang di Tally (Ayah, 12 Desember 2026)
 Tombol **Penyiapan** di daftar Tally membuka `/admin/tallies/preparation`: per tanggal kirim (otomatis besok) menampilkan Pesan (SO), Sudah di-tally, dan Sisa, dikelompokkan per barang atau per customer, dengan export Excel. SO Cancelled dan tally Cancelled tidak dihitung; barang yang di-tally di luar pesanan ikut tampil dengan Pesan 0, Sisa tidak pernah minus. Izin: `view_tallies`. Logika di `App\Support\PenyiapanBarang`. Ayah memilih tiga angka, bukan cuma total pesan.
+Baris SO dengan berat 0 artinya pesanan "seadanya" (tulang, lemak, dll.). Itu disengaja, dan di Penyiapan memang tampil Pesan 0 / Sisa 0. Jangan dianggap salah input (Ayah, 12 Desember 2026).
