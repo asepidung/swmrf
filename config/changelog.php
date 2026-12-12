@@ -21,6 +21,17 @@ return [
     'entries' => [
 
         [
+            'version' => '2.3.0',
+            'date' => '2026-12-12',
+            'kind' => 'modul',
+            'title' => 'Halaman Penyiapan di Tally',
+            'items' => [
+                'Tally: tombol Penyiapan untuk melihat pesanan per tanggal kirim, beserta yang sudah di-tally dan sisanya.',
+                'Bisa dilihat per barang atau per customer, dan diexport ke Excel.',
+            ],
+        ],
+
+        [
             'version' => '2.2.0',
             'date' => '2026-12-10',
             'kind' => 'modul',
