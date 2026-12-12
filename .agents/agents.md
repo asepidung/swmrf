@@ -7983,3 +7983,6 @@ Keputusan Ayah: perintah pengosong data pelatihan DIHAPUS beserta tesnya. Aplika
 ## Dropdown master disimpan di browser (Ayah, 10 Desember 2026)
 
 Keluhan: dropdown product saat membuat request lemot. Database cepat (2 ms); yang lambat adalah bertanya ke server tiap dibuka dan tiap ketikan. `MasterSelect` kini memakai view sendiri (`filament.forms.components.master-select`, salinan select Filament) dan `window.swmMasterSelect`: daftar diambil sekali per halaman, disaring di browser, disegarkan di latar saat dibuka. Janji issue #512 tetap (master baru ketemu tanpa refresh): tidak ada yang cocok, atau yang diketik angka (kode), tetap bertanya ke server. Dropdown yang batasannya bergantung isi form menyebut field penentunya di `dependsOn`, dan daftarnya disimpan per nilai field itu; `scope` tanpa `dependsOn` tetap ke server.
+
+## Penyiapan barang di Tally (Ayah, 12 Desember 2026)
+Tombol **Penyiapan** di daftar Tally membuka `/admin/tallies/preparation`: per tanggal kirim (otomatis besok) menampilkan Pesan (SO), Sudah di-tally, dan Sisa, dikelompokkan per barang atau per customer, dengan export Excel. SO Cancelled dan tally Cancelled tidak dihitung; barang yang di-tally di luar pesanan ikut tampil dengan Pesan 0, Sisa tidak pernah minus. Izin: `view_tallies`. Logika di `App\Support\PenyiapanBarang`. Ayah memilih tiga angka, bukan cuma total pesan.

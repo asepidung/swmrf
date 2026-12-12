@@ -2063,5 +2063,12 @@
     "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.",
     "Head": "Head",
     "Deduction": "Deduction",
-    "The deduction cannot be more than the bill (Rp :max).": "The deduction cannot be more than the bill (Rp :max)."
+    "The deduction cannot be more than the bill (Rp :max).": "The deduction cannot be more than the bill (Rp :max).",
+    "Preparation": "Preparation",
+    "Ordered": "Ordered",
+    "Tallied": "Tallied",
+    "Remaining": "Remaining",
+    "By product": "By product",
+    "By customer": "By customer",
+    "Nothing to prepare for this date.": "Nothing to prepare for this date."
 }

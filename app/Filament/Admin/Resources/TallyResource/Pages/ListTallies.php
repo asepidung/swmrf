@@ -13,6 +13,11 @@ class ListTallies extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
+            Actions\Action::make('preparation')
+                ->label(__('Preparation'))
+                ->icon('heroicon-m-clipboard-document-check')
+                ->color('gray')
+                ->url(fn (): string => $this->getResource()::getUrl('preparation')),
             Actions\Action::make('draft')
                 ->label(__('Draft Tally'))
                 ->icon('heroicon-m-clipboard-document-list')
