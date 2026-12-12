@@ -230,6 +230,7 @@ Tables\Actions\Action::make('scan')
         return [
             'index' => Pages\ListTallies::route('/'),
             'draft' => Pages\DraftTally::route('/draft'),
+            'preparation' => Pages\Preparation::route('/preparation'),
             'scan' => Pages\ScanTally::route('/{record}/scan'),
             'view' => Pages\ViewTally::route('/{record}'),
             'items' => Pages\TallyItems::route('/{record}/items'),

@@ -2063,5 +2063,12 @@
     "A material stock take on :date already counted these materials, so this usage can no longer be cancelled.": "Opname material tanggal :date sudah menghitung material ini, jadi pemakaian ini tidak bisa dibatalkan lagi.",
     "Head": "Ekor",
     "Deduction": "Potongan",
-    "The deduction cannot be more than the bill (Rp :max).": "Potongan tidak boleh melebihi tagihan (Rp :max)."
+    "The deduction cannot be more than the bill (Rp :max).": "Potongan tidak boleh melebihi tagihan (Rp :max).",
+    "Preparation": "Penyiapan",
+    "Ordered": "Pesan",
+    "Tallied": "Sudah di-tally",
+    "Remaining": "Sisa",
+    "By product": "Per barang",
+    "By customer": "Per customer",
+    "Nothing to prepare for this date.": "Tidak ada pesanan untuk tanggal ini."
 }
