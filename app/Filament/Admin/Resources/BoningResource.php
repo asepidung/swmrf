@@ -355,7 +355,11 @@ class BoningResource extends Resource
                 ->options(fn (): array => Carcass::query()->waitingForBoning()->withCount('items')->orderByDesc('kill_date')->orderByDesc('id')->get()
                     ->mapWithKeys(fn (Carcass $c): array => [$c->id => $c->carcass_number.' - '.$c->kill_date?->format('d M Y').' - '.$c->items_count.' '.__('Head')])
                     ->all())
-                ->helperText(__('Only carcasses that are still waiting in Draft Boning are listed.')),
+                // Daftar kosong dulu hanya menampilkan "Start typing to search...", sehingga dikira rusak (16 Desember 2026).
+                ->searchPrompt(__('No carcass is waiting. Every carcass is already in a boning, or has not been made yet.'))
+                ->helperText(fn (): string => Carcass::query()->waitingForBoning()->exists()
+                    ? __('Only carcasses that are still waiting in Draft Boning are listed.')
+                    : __('No carcass is waiting. Every carcass is already in a boning, or has not been made yet.')),
         ];
     }
 
