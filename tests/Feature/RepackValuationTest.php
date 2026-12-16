@@ -141,6 +141,32 @@ class RepackValuationTest extends TestCase
         return BarcodeCosts::for('OUT-'.$repack->id.'-'.$i);
     }
 
+    /**
+     * RP#26027 (16 Desember 2026): beberapa hasil repack dipakai lagi sebagai bahan di repack yang sama. Lock harus selesai
+     * dan harga barang lain sama seperti tanpa putaran itu.
+     *
+     * @test
+     */
+    public function cartons_reused_inside_the_same_repack_do_not_loop_and_do_not_change_the_costs(): void
+    {
+        $repack = $this->example1();
+
+        for ($i = 0; $i < 7; $i++) {
+            $barcode = 'PUTAR-'.$i;
+            $data = ['repack_id' => $repack->id, 'product_id' => $this->p['TDR']->id, 'warehouse_id' => $this->warehouse->id, 'grade_id' => $this->grade->id, 'barcode' => $barcode, 'weight' => 5, 'qty_pcs' => 1, 'pack_date' => now()->toDateString()];
+            RepackResult::create($data);
+            RepackMaterial::create($data + ['origin' => '2', 'status' => 'IN_STOCK']);
+        }
+
+        $this->lockWithDrylog($repack->fresh());
+
+        $this->assertEqualsWithDelta(105697.38, $this->cost($repack, 0), 0.01);
+        $this->assertEqualsWithDelta(80000, $this->cost($repack, 1), 0.01);
+        $this->assertEqualsWithDelta(94647.53, $this->cost($repack, 2), 0.01);
+        $this->assertEqualsWithDelta(105697.38, BarcodeCosts::for('PUTAR-0'), 0.01);
+        $this->assertEqualsWithDelta(30.0, (float) $repack->fresh()->valuation->total_input_kg, 0.001);
+    }
+
     /** Jumlah nilai hasil + nilai susut (pemeriksaan wajib: = jumlah biaya bahan). */
     private function resultsPlusShrink(Repack $repack): float
     {

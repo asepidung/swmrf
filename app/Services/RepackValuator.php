@@ -113,10 +113,11 @@ class RepackValuator
      */
     private static function excessKg(Repack $repack): array
     {
-        $in = $repack->materials()->get(['product_id', 'weight'])->groupBy('product_id')->map(fn ($g) => (float) $g->sum('weight'));
+        $internal = self::internalBarcodes($repack);
+        $in = $repack->materials()->whereNotIn('barcode', $internal)->get(['product_id', 'weight'])->groupBy('product_id')->map(fn ($g) => (float) $g->sum('weight'));
         $excess = [];
 
-        foreach ($repack->results()->get(['product_id', 'weight'])->groupBy('product_id') as $productId => $group) {
+        foreach ($repack->results()->whereNotIn('barcode', $internal)->get(['product_id', 'weight'])->groupBy('product_id') as $productId => $group) {
             $over = round((float) $group->sum('weight') - min((float) ($in[$productId] ?? 0), (float) $group->sum('weight')), 4);
 
             if ($over > 0) {
@@ -131,6 +132,18 @@ class RepackValuator
      * Snapshot nilai stok tiap produk baru / kelebihan: rata-rata tertimbang
      * `cost_per_kg` produk itu di stok saat ini, TANPA hasil repack ini sendiri.
      */
+    /**
+     * Karton yang dibuat repack ini lalu dipakai lagi sebagai bahan di repack yang sama (RP#26027, 16 Desember 2026):
+     * hanya berputar di dalam dokumen, jadi dikeluarkan dari bahan DAN hasil. Tanpa ini harganya bergantung pada dirinya
+     * sendiri.
+     *
+     * @return array<int, string>
+     */
+    private static function internalBarcodes(Repack $repack): array
+    {
+        return $repack->materials()->pluck('barcode')->intersect($repack->results()->pluck('barcode'))->filter()->values()->all();
+    }
+
     private static function snapshotStockCosts(RepackValuation $valuation, Repack $repack): void
     {
         $valuation->prices()->delete();
@@ -151,8 +164,13 @@ class RepackValuator
      */
     private static function compute(Repack $repack, RepackValuation $valuation, int $depth, array $visited): int
     {
-        $materials = $repack->materials()->get(['barcode', 'weight', 'product_id']);
-        $results = $repack->results()->get(['barcode', 'weight', 'product_id']);
+        // Penanda leluhur: perambatan tidak boleh kembali ke repack yang sedang dihitung (lihat propagateFrom).
+        $visited[] = 'repack:'.$repack->id;
+
+        $internal = array_flip(self::internalBarcodes($repack));
+        $materials = $repack->materials()->get(['barcode', 'weight', 'product_id'])->reject(fn ($m) => isset($internal[$m->barcode]));
+        [$internalResults, $results] = $repack->results()->get(['barcode', 'weight', 'product_id'])
+            ->partition(fn ($r) => isset($internal[$r->barcode]));
 
         $inKg = [];
         $inCost = [];
@@ -196,7 +214,7 @@ class RepackValuator
                 'status' => RepackValuation::STATUS_PENDING, 'needs_review' => false, 'valued_at' => null,
             ])->save();
 
-            foreach ($results as $result) {
+            foreach ($results->concat($internalResults) as $result) {
                 $changed += self::setResult($repack, $result, null, $depth, $visited);
             }
 
@@ -285,6 +303,13 @@ class RepackValuator
             }
 
             $reconciled += (float) $result->weight * round($perKg, 2);
+            $changed += self::setResult($repack, $result, $perKg, $depth, $visited);
+        }
+
+        // Karton internal mengikuti harga produknya di dokumen ini.
+        foreach ($internalResults as $result) {
+            $pid = (int) $result->product_id;
+            $perKg = ($outKg[$pid] ?? 0) > 0 ? $value[$pid] / $outKg[$pid] : $averageAll;
             $changed += self::setResult($repack, $result, $perKg, $depth, $visited);
         }
 

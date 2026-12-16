@@ -7990,3 +7990,6 @@ Baris SO dengan berat 0 artinya pesanan "seadanya" (tulang, lemak, dll.). Custom
 
 ## Tambah karkas ke boning (Ayah, 16 Desember 2026)
 Pemotongan yang karkasnya dipecah (mis. 30 + 20 ekor) tetap SATU boning: boning dibuat dengan karkas pertama, dilabel dan di-tally dulu, lalu karkas berikutnya ditambahkan lewat tombol **Tambah Karkas** (daftar Boning dan halaman lihat). Hanya selama belum dikunci, butuh `edit_bonings`, hanya karkas yang masih menunggu di Draft Boning, dan tercatat di riwayat aktivitas (`Boning::addCarcasses`). Costing dilakukan sesudah dikunci, jadi biayanya dari semua karkas.
+
+## Repack: karton hasil yang dipakai lagi di repack yang sama (16 Desember 2026)
+RP#26027 gagal dikunci (waktu habis, 60 detik) karena 7 karton hasilnya dipakai lagi sebagai bahan di dokumen itu sendiri, sehingga perambatan harga berputar. Sekarang karton seperti itu dikeluarkan dari bahan dan hasil saat menghitung (`RepackValuator::internalBarcodes`), dan `BarcodeCosts::propagateFrom` tidak pernah kembali ke repack yang membuat barcode itu atau yang sudah ada di rantai perambatan.

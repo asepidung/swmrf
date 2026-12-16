@@ -255,6 +255,11 @@ class BarcodeCosts
         // hasilnya merambat lagi ke repack berikutnya.
         $repackIds = RepackMaterial::where('barcode', $barcode)->pluck('repack_id')->unique();
 
+        // Repack yang MEMBUAT barcode ini sendiri tidak dihitung ulang (karton berputar di dokumen yang sama), begitu pula
+        // repack yang sudah ada di rantai perambatan ini. Tanpa dua penjaga itu hitungannya meledak sampai habis waktu.
+        $ownIds = \App\Models\RepackResult::where('barcode', $barcode)->pluck('repack_id');
+        $repackIds = $repackIds->diff($ownIds)->reject(fn ($id) => in_array('repack:'.$id, $visited, true));
+
         foreach (Repack::whereIn('id', $repackIds)->where('kunci', true)->get() as $repack) {
             $changed += RepackValuator::recalculate($repack, $depth, $visited);
         }
