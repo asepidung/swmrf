@@ -108,6 +108,28 @@ class BoningDraftTest extends TestCase
         $this->assertSame([], Carcass::waitingForBoning()->pluck('id')->all(), 'A kini di boning baru, B di boning lain');
     }
 
+    public function test_a_deleted_boning_returns_its_carcasses_to_the_draft_and_they_can_be_boned_again(): void
+    {
+        $karkas = $this->carcass('CC#26001');
+        $user = $this->user('view_bonings', 'create_bonings');
+
+        Livewire::actingAs($user)->test(DraftBoning::class)
+            ->callTableBulkAction('create_boning', collect([$karkas]), ['boning_date' => '2026-12-16']);
+        $this->assertSame([], Carcass::waitingForBoning()->pluck('id')->all());
+
+        Boning::first()->delete();
+
+        $this->assertSame([$karkas->id], Carcass::waitingForBoning()->pluck('id')->all(), 'kembali ke Draft Boning');
+
+        Livewire::actingAs($user)->test(DraftBoning::class)
+            ->assertCanSeeTableRecords(collect([$karkas]))
+            ->callTableBulkAction('create_boning', collect([$karkas]), ['boning_date' => '2026-12-16'])
+            ->assertHasNoTableBulkActionErrors();
+
+        $this->assertSame(1, Boning::count());
+        $this->assertSame([$karkas->id], Boning::first()->carcasses()->pluck('carcass_id')->all());
+    }
+
     public function test_the_draft_page_needs_the_create_permission(): void
     {
         Livewire::actingAs($this->user('view_bonings'))->test(DraftBoning::class)->assertForbidden();
