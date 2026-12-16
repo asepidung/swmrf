@@ -2070,5 +2070,10 @@
     "Remaining": "Remaining",
     "By product": "By product",
     "By customer": "By customer",
-    "Nothing to prepare for this date.": "Nothing to prepare for this date."
+    "Nothing to prepare for this date.": "Nothing to prepare for this date.",
+    "Add Carcass": "Add Carcass",
+    "Carcass added to the boning.": "Carcass added to the boning.",
+    "Only carcasses that are still waiting in Draft Boning are listed.": "Only carcasses that are still waiting in Draft Boning are listed.",
+    "You are not allowed to add carcasses to a boning.": "You are not allowed to add carcasses to a boning.",
+    "Some carcasses have just been used by another boning. Please reload and choose again.": "Some carcasses have just been used by another boning. Please reload and choose again."
 }

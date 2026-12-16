@@ -33,6 +33,16 @@ class ViewBoning extends ViewRecord
                 ->color('success')
                 ->action(fn () => $this->exportExcel()),
                 
+            Actions\Action::make('addCarcass')
+                ->label(__('Add Carcass'))
+                ->icon('heroicon-o-plus-circle')
+                ->modalHeading(fn (): string => __('Add Carcass').' - '.$this->getRecord()->doc_no)
+                ->form(BoningResource::addCarcassForm())
+                ->action(function (array $data) {
+                    BoningResource::addCarcassTo($this->getRecord(), $data);
+                    $this->getRecord()->load('carcasses.carcass');
+                })
+                ->hidden(fn () => ! auth()->user()?->hasPermission('edit_bonings') || $this->getRecord()->kunci),
             Actions\EditAction::make()
                 ->label(__('Edit'))
                 ->hidden(fn () => $this->getRecord()->kunci),

@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Filament\Admin\Resources\BoningResource\Pages\DraftBoning;
+use App\Filament\Admin\Resources\BoningResource\Pages\ListBonings;
+use App\Filament\Admin\Resources\BoningResource\Pages\ViewBoning;
 use App\Models\Boning;
 use App\Models\Carcass;
 use App\Models\Permission;
@@ -128,6 +130,50 @@ class BoningDraftTest extends TestCase
 
         $this->assertSame(1, Boning::count());
         $this->assertSame([$karkas->id], Boning::first()->carcasses()->pluck('carcass_id')->all());
+    }
+
+    public function test_a_carcass_can_be_added_to_an_unlocked_boning_even_after_it_has_labels(): void
+    {
+        $tigaPuluh = $this->carcass('CC#26001');
+        $duaPuluh = $this->carcass('CC#26002');
+        $user = $this->user('view_bonings', 'edit_bonings');
+
+        $boning = Boning::create(['boning_date' => now()->toDateString(), 'status' => 'OPEN', 'created_by' => $user->id]);
+        $boning->carcasses()->create(['carcass_id' => $tigaPuluh->id]);
+
+        Livewire::actingAs($user)->test(ListBonings::class)
+            ->callTableAction('addCarcass', $boning, ['carcass_ids' => [$duaPuluh->id]])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertEqualsCanonicalizing([$tigaPuluh->id, $duaPuluh->id], $boning->carcasses()->pluck('carcass_id')->all());
+        $this->assertSame([], Carcass::waitingForBoning()->pluck('id')->all());
+        $this->assertDatabaseHas('activity_log', ['subject_id' => $boning->id, 'subject_type' => Boning::class, 'description' => 'carcass_added']);
+
+        $susulan = $this->carcass('CC#26003');
+        Livewire::actingAs($user)->test(ViewBoning::class, ['record' => $boning->id])
+            ->callAction('addCarcass', ['carcass_ids' => [$susulan->id]])
+            ->assertHasNoActionErrors()
+            ->assertSee('CC#26003');
+    }
+
+    public function test_a_locked_boning_a_used_carcass_and_a_missing_permission_are_refused(): void
+    {
+        $a = $this->carcass('CC#26001');
+        $b = $this->carcass('CC#26002');
+        $editor = $this->user('view_bonings', 'edit_bonings');
+
+        $boning = Boning::create(['boning_date' => now()->toDateString(), 'status' => 'OPEN', 'created_by' => $editor->id]);
+        $lain = Boning::create(['boning_date' => now()->toDateString(), 'status' => 'OPEN', 'created_by' => $editor->id]);
+        $lain->carcasses()->create(['carcass_id' => $a->id]);
+
+        $this->assertThrows(fn () => $boning->addCarcasses([$a->id], $editor), \RuntimeException::class);
+        $this->assertThrows(fn () => $boning->addCarcasses([$b->id], $this->user('view_bonings')), \Illuminate\Auth\Access\AuthorizationException::class);
+
+        $boning->forceFill(['kunci' => true])->saveQuietly();
+        $this->assertThrows(fn () => $boning->addCarcasses([$b->id], $editor), \RuntimeException::class);
+        Livewire::actingAs($editor)->test(ListBonings::class)->assertTableActionHidden('addCarcass', $boning);
+
+        $this->assertSame([], $boning->carcasses()->pluck('carcass_id')->all());
     }
 
     public function test_the_draft_page_needs_the_create_permission(): void
