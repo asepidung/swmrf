@@ -39,7 +39,8 @@ class Carcass extends Model
      */
     public function scopeWaitingForBoning($query)
     {
-        return $query->where('legacy_boned', false)->whereDoesntHave('boningCarcasses');
+        // Lewat relasi `boning`: boning yang dihapus (soft delete) tidak lagi memegang karkasnya, jadi karkas kembali ke Draft Boning.
+        return $query->where('legacy_boned', false)->whereDoesntHave('boningCarcasses.boning');
     }
 
     /**
