@@ -2070,5 +2070,10 @@
     "Remaining": "Sisa",
     "By product": "Per barang",
     "By customer": "Per customer",
-    "Nothing to prepare for this date.": "Tidak ada pesanan untuk tanggal ini."
+    "Nothing to prepare for this date.": "Tidak ada pesanan untuk tanggal ini.",
+    "Add Carcass": "Tambah Karkas",
+    "Carcass added to the boning.": "Karkas ditambahkan ke boning.",
+    "Only carcasses that are still waiting in Draft Boning are listed.": "Hanya karkas yang masih menunggu di Draft Boning yang tampil.",
+    "You are not allowed to add carcasses to a boning.": "Anda tidak diizinkan menambah karkas ke boning.",
+    "Some carcasses have just been used by another boning. Please reload and choose again.": "Sebagian karkas baru saja dipakai boning lain. Muat ulang lalu pilih lagi."
 }

@@ -191,6 +191,49 @@ class Boning extends Model
      *
      * @throws \RuntimeException
      */
+    /**
+     * Menambah karkas ke boning yang belum dikunci, walau sudah berisi label (Ayah, 16 Desember 2026): pemotongan yang
+     * karkasnya dipecah (mis. 30 + 20 ekor) tetap jadi SATU boning, dan yang 30 bisa dilabel serta di-tally lebih dulu.
+     * Hanya karkas yang masih menunggu di Draft Boning.
+     *
+     * @param  array<int, int|string>  $carcassIds
+     *
+     * @throws \Illuminate\Auth\Access\AuthorizationException tanpa izin `edit_bonings`
+     * @throws \RuntimeException bila boning terkunci atau karkas sudah dipakai
+     */
+    public function addCarcasses(array $carcassIds, ?User $by = null): void
+    {
+        $by ??= auth()->user();
+
+        if (! $by?->hasPermission('edit_bonings')) {
+            throw new \Illuminate\Auth\Access\AuthorizationException(__('You are not allowed to add carcasses to a boning.'));
+        }
+
+        $carcassIds = array_values(array_unique(array_map('intval', $carcassIds)));
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($carcassIds, $by) {
+            $locked = static::whereKey($this->id)->lockForUpdate()->first();
+
+            if (! $locked || $locked->kunci) {
+                throw new \RuntimeException(__('This boning is already locked.'));
+            }
+
+            $free = Carcass::query()->whereKey($carcassIds)->lockForUpdate()->waitingForBoning()->get();
+
+            if ($carcassIds === [] || $free->count() !== count($carcassIds)) {
+                throw new \RuntimeException(__('Some carcasses have just been used by another boning. Please reload and choose again.'));
+            }
+
+            foreach ($free as $carcass) {
+                $locked->carcasses()->create(['carcass_id' => $carcass->id]);
+            }
+
+            activity()->performedOn($locked)->causedBy($by)
+                ->withProperties(['carcasses' => $free->pluck('carcass_number')->all()])
+                ->log('carcass_added');
+        });
+    }
+
     public function lock(): void
     {
         \Illuminate\Support\Facades\DB::transaction(function () {

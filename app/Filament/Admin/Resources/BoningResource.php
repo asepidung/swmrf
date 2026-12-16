@@ -307,6 +307,17 @@ class BoningResource extends Resource
                     })
                     ->hidden(fn(Boning $record) => !auth()->user()->hasPermission('lock_bonings') || !$record->kunci || $record->costing?->status === \App\Models\Costing::STATUS_LOCKED),
 
+                /* Tambah karkas susulan ke boning yang belum dikunci */
+                Tables\Actions\Action::make('addCarcass')
+                    ->icon('heroicon-o-plus-circle')
+                    ->color('primary')
+                    ->iconButton()
+                    ->tooltip(__('Add Carcass'))
+                    ->modalHeading(fn (Boning $record): string => __('Add Carcass').' - '.$record->doc_no)
+                    ->form(static::addCarcassForm())
+                    ->action(fn (Boning $record, array $data) => static::addCarcassTo($record, $data))
+                    ->hidden(fn (Boning $record) => ! auth()->user()?->hasPermission('edit_bonings') || $record->kunci),
+
                 /* 3. Tombol Input Material Usage */
                 Tables\Actions\Action::make('materialUsage')
                     ->icon('heroicon-o-square-3-stack-3d')
@@ -331,6 +342,34 @@ class BoningResource extends Resource
                         || $record->kunci
                         || $record->items()->exists()),
             ]);
+    }
+
+    /** Pilihan karkas = persis yang masih menunggu di Draft Boning. */
+    public static function addCarcassForm(): array
+    {
+        return [
+            Forms\Components\Select::make('carcass_ids')
+                ->label(__('Carcass Number'))
+                ->multiple()
+                ->required()
+                ->options(fn (): array => Carcass::query()->waitingForBoning()->withCount('items')->orderByDesc('kill_date')->orderByDesc('id')->get()
+                    ->mapWithKeys(fn (Carcass $c): array => [$c->id => $c->carcass_number.' - '.$c->kill_date?->format('d M Y').' - '.$c->items_count.' '.__('Head')])
+                    ->all())
+                ->helperText(__('Only carcasses that are still waiting in Draft Boning are listed.')),
+        ];
+    }
+
+    public static function addCarcassTo(Boning $record, array $data): void
+    {
+        try {
+            $record->addCarcasses($data['carcass_ids'] ?? []);
+        } catch (\RuntimeException $e) {
+            Notification::make()->title(__('Failed'))->body($e->getMessage())->danger()->send();
+
+            return;
+        }
+
+        Notification::make()->title(__('Carcass added to the boning.'))->success()->send();
     }
 
     public static function getRelations(): array
