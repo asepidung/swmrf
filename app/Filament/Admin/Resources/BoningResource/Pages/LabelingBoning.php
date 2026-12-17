@@ -309,9 +309,7 @@ class LabelingBoning extends Page implements HasForms, HasTable
                     ->extraHeaderAttributes(['class' => 'text-sm font-bold text-center'], true)
                     ->searchable()
                     ->weight('bold')
-                    ->color(fn ($record) => $record->trashed() ? 'gray' : 'primary')
-                    ->url(fn($record) => $record->trashed() ? null : route('boning.label', ['id' => $record->id, 'show_exp' => 1]))
-                    ->openUrlInNewTab(),
+                    ->color(fn ($record) => $record->trashed() ? 'gray' : 'primary'),
 
                 Tables\Columns\TextColumn::make('weight')
                     ->extraCellAttributes($mati)

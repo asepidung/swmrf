@@ -263,12 +263,7 @@ class LabelingGoodsReceiptProduct extends Page implements HasForms, HasTable
                     ->extraHeaderAttributes(['class' => 'text-sm font-bold text-center'])
                     ->searchable()
                     ->weight('bold')
-                    ->color('primary')
-                    ->url(fn($record) => route('goods-receipt-product.label', [
-                        'id' => $record->id,
-                        'show_exp' => session('gr_show_exp', false) ? 1 : 0
-                    ]))
-                    ->openUrlInNewTab(),
+                    ->color('primary'),
 
                 Tables\Columns\TextColumn::make('weight')
                     ->label(__('Weight'))
