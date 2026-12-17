@@ -3,6 +3,7 @@
 namespace App\Filament\Admin\Resources\RepackResource\Pages;
 
 use App\Filament\Admin\Resources\RepackResource;
+use App\Filament\Support\CariBarang;
 use App\Models\Repack;
 use App\Models\Setting;
 use Filament\Actions;
@@ -28,28 +29,7 @@ class ListRepacks extends ListRecords
         }
 
         $like = '%'.addcslashes($term, '%_\\').'%';
-        $angka = str_replace(',', '.', $term);
-
-        $isi = function (Builder $item) use ($term, $like, $angka): void {
-            $item->where(function (Builder $q) use ($term, $like, $angka): void {
-                $q->whereHas('product', fn (Builder $p) => $p->where('name', 'like', $like));
-
-                if (ctype_digit($term) && strlen($term) >= 8) {
-                    $q->orWhere('barcode', 'like', $like);
-
-                    return;
-                }
-
-                // Empat sampai tujuh digit: ujung barcode (nomor urutnya).
-                if (ctype_digit($term) && strlen($term) >= 4) {
-                    $q->orWhere('barcode', 'like', '%'.$term);
-                }
-
-                if (is_numeric($angka)) {
-                    $q->orWhere('weight', (float) $angka);
-                }
-            });
-        };
+        $isi = fn (Builder $item) => CariBarang::terapkan($item, $term);
 
         return $query->where(fn (Builder $q) => $q
             ->where('doc_no', 'like', $like)

@@ -160,10 +160,17 @@ class InputBahanRepack extends Page implements HasForms, HasTable
         }
     }
 
+    /** Cari menurut barcode, nama barang, atau qty (Kg). */
+    protected function applyGlobalSearchToTableQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Filament\Support\CariBarang::terapkan($query, (string) $this->getTableSearch());
+    }
+
     public function table(Table $table): Table
     {
         return $table
             ->query(RepackMaterial::query()->where('repack_id', $this->record->id))
+            ->searchPlaceholder(__('Barcode, product, or qty'))
             ->defaultSort('id', 'desc')
             ->columns([
                 Tables\Columns\TextColumn::make('barcode')

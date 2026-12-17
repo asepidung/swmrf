@@ -198,10 +198,17 @@ class InputHasilRepack extends Page implements HasForms, HasTable
             ->statePath('data');
     }
 
+    /** Cari menurut barcode, nama barang, atau qty (Kg). */
+    protected function applyGlobalSearchToTableQuery(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
+    {
+        return \App\Filament\Support\CariBarang::terapkan($query, (string) $this->getTableSearch());
+    }
+
     public function table(Table $table): Table
     {
         return $table
             ->query(RepackResult::query()->where('repack_id', $this->record->id))
+            ->searchPlaceholder(__('Barcode, product, or qty'))
             ->defaultSort('id', 'desc')
             ->paginated([10, 25, 50]) // tanpa 'semua': layar ini dirender ulang tiap scan/cetak, ratusan baris membuatnya lambat (boning, Desember 2026)
             ->columns([
