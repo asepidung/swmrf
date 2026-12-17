@@ -2076,5 +2076,6 @@
     "Only carcasses that are still waiting in Draft Boning are listed.": "Only carcasses that are still waiting in Draft Boning are listed.",
     "You are not allowed to add carcasses to a boning.": "You are not allowed to add carcasses to a boning.",
     "Some carcasses have just been used by another boning. Please reload and choose again.": "Some carcasses have just been used by another boning. Please reload and choose again.",
-    "No carcass is waiting. Every carcass is already in a boning, or has not been made yet.": "No carcass is waiting. Every carcass is already in a boning, or has not been made yet."
+    "No carcass is waiting. Every carcass is already in a boning, or has not been made yet.": "No carcass is waiting. Every carcass is already in a boning, or has not been made yet.",
+    "No., barcode, product, or qty": "No., barcode, product, or qty"
 }

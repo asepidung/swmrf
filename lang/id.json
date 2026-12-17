@@ -2076,5 +2076,6 @@
     "Only carcasses that are still waiting in Draft Boning are listed.": "Hanya karkas yang masih menunggu di Draft Boning yang tampil.",
     "You are not allowed to add carcasses to a boning.": "Anda tidak diizinkan menambah karkas ke boning.",
     "Some carcasses have just been used by another boning. Please reload and choose again.": "Sebagian karkas baru saja dipakai boning lain. Muat ulang lalu pilih lagi.",
-    "No carcass is waiting. Every carcass is already in a boning, or has not been made yet.": "Tidak ada karkas yang menunggu. Semua karkas sudah masuk boning, atau belum dibuat."
+    "No carcass is waiting. Every carcass is already in a boning, or has not been made yet.": "Tidak ada karkas yang menunggu. Semua karkas sudah masuk boning, atau belum dibuat.",
+    "No., barcode, product, or qty": "Nomor, barcode, barang, atau qty"
 }
