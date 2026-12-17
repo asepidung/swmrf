@@ -9,10 +9,54 @@ use Filament\Actions;
 use Filament\Forms;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListRepacks extends ListRecords
 {
     protected static string $resource = RepackResource::class;
+
+    /**
+     * Cari repack menurut isinya (permintaan user, 17 Desember 2026): barcode, nama barang, atau qty (Kg), baik di bahan
+     * maupun hasil, selain nomor proses dan catatan. Kalimatnya TIDAK dipecah per kata, supaya "FQ 85 CL" dicari utuh.
+     */
+    protected function applyGlobalSearchToTableQuery(Builder $query): Builder
+    {
+        $term = trim((string) $this->getTableSearch());
+
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%'.addcslashes($term, '%_\\').'%';
+        $angka = str_replace(',', '.', $term);
+
+        $isi = function (Builder $item) use ($term, $like, $angka): void {
+            $item->where(function (Builder $q) use ($term, $like, $angka): void {
+                $q->whereHas('product', fn (Builder $p) => $p->where('name', 'like', $like));
+
+                if (ctype_digit($term) && strlen($term) >= 8) {
+                    $q->orWhere('barcode', 'like', $like);
+
+                    return;
+                }
+
+                // Empat sampai tujuh digit: ujung barcode (nomor urutnya).
+                if (ctype_digit($term) && strlen($term) >= 4) {
+                    $q->orWhere('barcode', 'like', '%'.$term);
+                }
+
+                if (is_numeric($angka)) {
+                    $q->orWhere('weight', (float) $angka);
+                }
+            });
+        };
+
+        return $query->where(fn (Builder $q) => $q
+            ->where('doc_no', 'like', $like)
+            ->orWhere('note', 'like', $like)
+            ->orWhereHas('materials', $isi)
+            ->orWhereHas('results', $isi));
+    }
 
     protected function getHeaderActions(): array
     {

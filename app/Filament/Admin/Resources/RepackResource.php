@@ -111,6 +111,7 @@ class RepackResource extends Resource
     {
         return $table
             ->defaultSort('id', 'desc')
+            ->searchPlaceholder(__('No., barcode, product, or qty'))
             ->recordUrl(fn (Repack $record): string => static::getUrl('edit', ['record' => $record->id]))
             ->columns([
                 Tables\Columns\TextColumn::make('doc_no')
