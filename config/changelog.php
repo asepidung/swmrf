@@ -21,6 +21,19 @@ return [
     'entries' => [
 
         [
+            'version' => '2.4.0',
+            'date' => '2026-12-17',
+            'kind' => 'modul',
+            'title' => 'Tambah karkas di boning, pencarian repack',
+            'items' => [
+                'Boning: ada tombol Tambah Karkas untuk karkas susulan.',
+                'Boning yang dihapus: karkasnya kembali ke Draft Boning.',
+                'Repack: bisa cari barcode, nama barang, dan qty.',
+                'Repack: lock tidak lagi macet bila hasilnya dipakai lagi sebagai bahan.',
+            ],
+        ],
+
+        [
             'version' => '2.3.0',
             'date' => '2026-12-12',
             'kind' => 'modul',
