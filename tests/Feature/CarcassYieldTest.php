@@ -580,6 +580,7 @@ class CarcassYieldTest extends TestCase
 
         // 630,84 / 1.095,00 = 57,61%, sama dengan Carcass::yieldPercent().
         Livewire::test(EditCarcass::class, ['record' => $karkas->getRouteKey()])
-            ->assertSee('57.61 %');
+            ->assertSee(__('Total Cattle'))
+            ->assertSeeInOrder([__('Carcass Yield'), '57.61', '%']);
     }
 }

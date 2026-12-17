@@ -403,77 +403,46 @@ class CarcassResource extends Resource
 
                 Forms\Components\Section::make(__('Calculation Results'))
                     ->schema([
-                        Forms\Components\Placeholder::make('total_carcass_1')
-                            ->label(__('Total Carcass 1'))
-                            ->content(function (Forms\Get $get) {
-                                $items = $get('items') ?? [];
-                                $total = 0;
-                                foreach ($items as $item) {
-                                    $total += floatval($item['carcass_1'] ?? 0);
-                                }
-                                return number_format($total, 2) . ' Kg';
-                            }),
-                        Forms\Components\Placeholder::make('total_carcass_2')
-                            ->label(__('Total Carcass 2'))
-                            ->content(function (Forms\Get $get) {
-                                $items = $get('items') ?? [];
-                                $total = 0;
-                                foreach ($items as $item) {
-                                    $total += floatval($item['carcass_2'] ?? 0);
-                                }
-                                return number_format($total, 2) . ' Kg';
-                            }),
-                        Forms\Components\Placeholder::make('total_hides')
-                            ->label(__('Total Hides'))
-                            ->content(function (Forms\Get $get) {
-                                $items = $get('items') ?? [];
-                                $total = 0;
-                                foreach ($items as $item) {
-                                    $total += floatval($item['hides'] ?? 0);
-                                }
-                                return number_format($total, 2) . ' Kg';
-                            }),
-                        Forms\Components\Placeholder::make('total_tail')
-                            ->label(__('Total Tail'))
-                            ->content(function (Forms\Get $get) {
-                                $items = $get('items') ?? [];
-                                $total = 0;
-                                foreach ($items as $item) {
-                                    $total += floatval($item['tail'] ?? 0);
-                                }
-                                return number_format($total, 2) . ' Kg';
-                            }),
-                        Forms\Components\Placeholder::make('total_offal')
-                            ->label(__('Total Offal'))
-                            ->content(function (Forms\Get $get) {
-                                $items = $get('items') ?? [];
-                                $total = 0;
-                                foreach ($items as $item) {
-                                    $total += floatval($item['carcass_1'] ?? 0) + floatval($item['carcass_2'] ?? 0) + floatval($item['tail'] ?? 0);
-                                }
-                                return new \Illuminate\Support\HtmlString("<span class='font-bold text-primary-600'>" . number_format($total, 2) . " Kg</span>");
-                            }),
-                        // Rendemen karkas = (karkas 1 + karkas 2) / berat terima x 100, rumus yang sama dengan
-                        // Carcass::yieldPercent() (pembagi berat terima, keputusan Owner 17 September 2026).
-                        // Dihitung dari isian form supaya ikut berubah sebelum disimpan.
-                        Forms\Components\Placeholder::make('carcass_yield')
-                            ->label(__('Carcass Yield'))
-                            ->content(function (Forms\Get $get) {
-                                $items = collect($get('items') ?? []);
-                                $karkas = $items->sum(fn ($item) => floatval($item['carcass_1'] ?? 0) + floatval($item['carcass_2'] ?? 0));
-                                $terima = (float) \App\Models\CattleWeighingItem::query()
-                                    ->whereIn('cattle_weighing_items.id', $items->pluck('cattle_weighing_item_id')->filter()->all())
-                                    ->join('cattle_receiving_items', 'cattle_weighing_items.cattle_receiving_item_id', '=', 'cattle_receiving_items.id')
-                                    ->sum('cattle_receiving_items.initial_weight');
-
-                                if ($terima <= 0) {
-                                    return '-';
-                                }
-
-                                return new \Illuminate\Support\HtmlString("<span class='font-bold text-primary-600'>" . number_format($karkas / $terima * 100, 2) . " %</span>");
-                            }),
-                    ])->columns(6),
+                        Forms\Components\Placeholder::make('summary')
+                            ->hiddenLabel()
+                            ->content(fn (Forms\Get $get) => view('filament.forms.carcass-summary', [
+                                'kartu' => static::summaryCards($get('items') ?? []),
+                            ])),
+                    ]),
             ]);
+    }
+
+    /**
+     * Kartu ringkasan "Calculation Results", dihitung dari isian form supaya ikut berubah sebelum disimpan.
+     * Rendemen = (karkas 1 + karkas 2) / berat terima x 100, rumus yang sama dengan Carcass::yieldPercent()
+     * (pembagi berat terima, keputusan Owner 17 September 2026).
+     *
+     * @param  array<int|string, array<string, mixed>>  $items
+     * @return array<int, array{judul: string, nilai: string, satuan: string, utama: bool}>
+     */
+    public static function summaryCards(array $items): array
+    {
+        $items = collect($items);
+        $jumlah = fn (string $kolom): float => $items->sum(fn ($item) => floatval($item[$kolom] ?? 0));
+        [$satu, $dua, $buntut, $kulit] = [$jumlah('carcass_1'), $jumlah('carcass_2'), $jumlah('tail'), $jumlah('hides')];
+
+        $terima = (float) \App\Models\CattleWeighingItem::query()
+            ->whereIn('cattle_weighing_items.id', $items->pluck('cattle_weighing_item_id')->filter()->all())
+            ->join('cattle_receiving_items', 'cattle_weighing_items.cattle_receiving_item_id', '=', 'cattle_receiving_items.id')
+            ->sum('cattle_receiving_items.initial_weight');
+
+        $kartu = fn (string $judul, string $nilai, string $satuan, bool $utama = false): array => compact('judul', 'nilai', 'satuan', 'utama');
+
+        return [
+            $kartu(__('Total Cattle'), number_format($items->count()), __('Head')),
+            $kartu(__('Total Carcass 1'), number_format($satu, 2), 'Kg'),
+            $kartu(__('Total Carcass 2'), number_format($dua, 2), 'Kg'),
+            $kartu(__('Total Carcass'), number_format($satu + $dua, 2), 'Kg'),
+            $kartu(__('Total Tail'), number_format($buntut, 2), 'Kg'),
+            $kartu(__('Total Hides'), number_format($kulit, 2), 'Kg'),
+            $kartu(__('Total Offal'), number_format($satu + $dua + $buntut, 2), 'Kg', true),
+            $kartu(__('Carcass Yield'), $terima > 0 ? number_format(($satu + $dua) / $terima * 100, 2) : '-', $terima > 0 ? '%' : '', true),
+        ];
     }
 
     public static function table(Table $table): Table
