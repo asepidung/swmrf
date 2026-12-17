@@ -7993,3 +7993,6 @@ Pemotongan yang karkasnya dipecah (mis. 30 + 20 ekor) tetap SATU boning: boning 
 
 ## Repack: karton hasil yang dipakai lagi di repack yang sama (16 Desember 2026)
 RP#26027 gagal dikunci (waktu habis, 60 detik) karena 7 karton hasilnya dipakai lagi sebagai bahan di dokumen itu sendiri, sehingga perambatan harga berputar. Sekarang karton seperti itu dikeluarkan dari bahan dan hasil saat menghitung (`RepackValuator::internalBarcodes`), dan `BarcodeCosts::propagateFrom` tidak pernah kembali ke repack yang membuat barcode itu atau yang sudah ada di rantai perambatan.
+
+## Cetak ulang label hanya di Tally dan Stock Opname (Ayah, 17 Desember 2026)
+Di Labeling Boning, hasil Repack, dan Labeling GR Beef tidak boleh ada cetak ulang: klik nama barang dulu mencetak label lagi (BN26095, barcode tertempel dua kali), tautannya dihapus. Label salah atau rusak di layar itu: hapus lalu input lagi. Jangan tambahkan tombol atau tautan cetak di sana. Cetak ulang dan Relabel ada di Tally; Stock Opname mencetak label lewat input manual.
