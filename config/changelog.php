@@ -30,6 +30,7 @@ return [
                 'Boning yang dihapus: karkasnya kembali ke Draft Boning.',
                 'Repack: bisa cari barcode, nama barang, dan qty.',
                 'Repack: lock tidak lagi macet bila hasilnya dipakai lagi sebagai bahan.',
+                'Label: cetak ulang hanya di Tally dan Stock Opname. Klik nama barang di Boning, Repack, dan GR Beef tidak mencetak lagi.',
             ],
         ],
 
