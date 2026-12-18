@@ -84,10 +84,15 @@ class InputGoodsReceiptProduct extends Page implements HasForms
                 ->icon('heroicon-o-printer')
                 ->color('gray')
                 ->hiddenLabel()
-                ->disabled(fn () => ! $this->record->is_locked)
                 ->hidden(fn () => ! $this->record->items()->exists())
-                ->url(fn () => route('goods-receipt-product.print', $this->record))
-                ->openUrlInNewTab(),
+                // Belum dikunci: tombol tetap bisa diklik, tapi hanya memberi tahu kenapa belum bisa dicetak (Ayah, 18 Desember 2026).
+                ->url(fn () => $this->record->is_locked ? route('goods-receipt-product.print', $this->record) : null)
+                ->openUrlInNewTab()
+                ->action(fn () => Notification::make()
+                    ->title(__('GR not locked yet'))
+                    ->body(__('The data cannot be confirmed yet, so it cannot be printed. Lock this goods receipt first.'))
+                    ->warning()
+                    ->send()),
 
             Actions\Action::make('delete')
                 ->tooltip(__('Delete'))

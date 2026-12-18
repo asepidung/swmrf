@@ -2079,5 +2079,7 @@
     "No carcass is waiting. Every carcass is already in a boning, or has not been made yet.": "Tidak ada karkas yang menunggu. Semua karkas sudah masuk boning, atau belum dibuat.",
     "No., barcode, product, or qty": "Nomor, barcode, barang, atau qty",
     "Barcode, product, or qty": "Barcode, barang, atau qty",
-    "Total Carcass": "Total Karkas"
+    "Total Carcass": "Total Karkas",
+    "GR not locked yet": "GR belum dikunci",
+    "The data cannot be confirmed yet, so it cannot be printed. Lock this goods receipt first.": "Data belum bisa dipastikan, jadi belum bisa dicetak. Kunci GR ini dulu."
 }

@@ -331,6 +331,29 @@ class GoodsReceiptProductSusulanTest extends TestCase
     }
 
     /** @test */
+    public function the_print_button_explains_why_when_the_goods_receipt_is_not_locked_yet_and_prints_once_locked(): void
+    {
+        $gr = $this->grDenganPo();
+        GoodsReceiptProductItem::create([
+            'goods_receipt_product_id' => $gr->id, 'product_id' => $this->product->id,
+            'grade_id' => $this->grade->id, 'weight' => 10.0, 'qty_pcs' => 1,
+            'barcode' => 'FX-GR-PRINT', 'origin' => 'FIXTURE', 'pack_date' => now(), 'price' => 150000, 'subtotal' => 1500000,
+        ]);
+
+        Livewire::actingAs($this->employee())
+            ->test(InputGoodsReceiptProduct::class, ['record' => $gr])
+            ->assertActionEnabled('print')
+            ->callAction('print')
+            ->assertNotified(__('GR not locked yet'));
+
+        $gr->forceFill(['is_locked' => true])->saveQuietly();
+
+        Livewire::actingAs($this->employee())
+            ->test(InputGoodsReceiptProduct::class, ['record' => $gr->fresh()])
+            ->assertActionHasUrl('print', route('goods-receipt-product.print', $gr));
+    }
+
+    /** @test */
     public function deleting_without_the_permission_does_nothing(): void
     {
         $gr = $this->grDenganPo();
