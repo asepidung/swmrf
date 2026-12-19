@@ -368,6 +368,7 @@ class BoningResource extends Resource
         try {
             $record->addCarcasses($data['carcass_ids'] ?? []);
         } catch (\RuntimeException $e) {
+            report($e);
             Notification::make()->title(__('Failed'))->body($e->getMessage())->danger()->send();
 
             return;

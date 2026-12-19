@@ -7996,3 +7996,6 @@ RP#26027 gagal dikunci (waktu habis, 60 detik) karena 7 karton hasilnya dipakai 
 
 ## Cetak ulang label hanya di Tally dan Stock Opname (Ayah, 17 Desember 2026)
 Di Labeling Boning, hasil Repack, dan Labeling GR Beef tidak boleh ada cetak ulang: klik nama barang dulu mencetak label lagi (BN26095, barcode tertempel dua kali), tautannya dihapus. Label salah atau rusak di layar itu: hapus lalu input lagi. Jangan tambahkan tombol atau tautan cetak di sana. Cetak ulang dan Relabel ada di Tally; Stock Opname mencetak label lewat input manual.
+
+## Hitung ulang repack turunan lewat antrean (19 Desember 2026)
+Dulu tiap barcode hasil yang berubah langsung menghitung ulang seluruh repack yang memakainya, jadi satu repack dihitung ulang sebanyak barcode bahannya dan berlipat di tiap tingkat (hitung ulang RP#26011 tidak selesai dalam semenit). Kini `BarcodeCosts::denganAntrean()` mencatat repack turunan dan menghitungnya sekali per putaran (maksimal `MAX_DEPTH` putaran). Pemanggil baru yang menilai banyak barcode sekaligus sebaiknya membungkus kerjanya dengan `denganAntrean()`.

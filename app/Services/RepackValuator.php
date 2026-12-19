@@ -214,9 +214,15 @@ class RepackValuator
                 'status' => RepackValuation::STATUS_PENDING, 'needs_review' => false, 'valued_at' => null,
             ])->save();
 
-            foreach ($results->concat($internalResults) as $result) {
-                $changed += self::setResult($repack, $result, null, $depth, $visited);
-            }
+            $changed += BarcodeCosts::denganAntrean(function () use ($results, $internalResults, $repack, $depth, $visited): int {
+                $n = 0;
+
+                foreach ($results->concat($internalResults) as $result) {
+                    $n += self::setResult($repack, $result, null, $depth, $visited);
+                }
+
+                return $n;
+            });
 
             self::writeShrinkLoss($repack, 0.0);
 
@@ -294,17 +300,23 @@ class RepackValuator
 
         // nilai per kg tiap produk hasil, lalu tulis ke barcodenya
         $reconciled = round($shrinkValue, 2);
-        foreach ($results as $result) {
-            $pid = (int) $result->product_id;
-            $perKg = $outKg[$pid] > 0 ? $value[$pid] / $outKg[$pid] : 0.0;
+        $changed += BarcodeCosts::denganAntrean(function () use ($results, $outKg, $value, &$needsReview, &$reconciled, $repack, $depth, $visited): int {
+            $n = 0;
 
-            if ($perKg <= 0) {
-                $needsReview = true;
+            foreach ($results as $result) {
+                $pid = (int) $result->product_id;
+                $perKg = $outKg[$pid] > 0 ? $value[$pid] / $outKg[$pid] : 0.0;
+
+                if ($perKg <= 0) {
+                    $needsReview = true;
+                }
+
+                $reconciled += (float) $result->weight * round($perKg, 2);
+                $n += self::setResult($repack, $result, $perKg, $depth, $visited);
             }
 
-            $reconciled += (float) $result->weight * round($perKg, 2);
-            $changed += self::setResult($repack, $result, $perKg, $depth, $visited);
-        }
+            return $n;
+        });
 
         // Karton internal mengikuti harga produknya di dokumen ini.
         foreach ($internalResults as $result) {
