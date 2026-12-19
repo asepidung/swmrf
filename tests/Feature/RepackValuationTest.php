@@ -167,6 +167,45 @@ class RepackValuationTest extends TestCase
         $this->assertEqualsWithDelta(30.0, (float) $repack->fresh()->valuation->total_input_kg, 0.001);
     }
 
+    /**
+     * 19 Desember 2026: repack turunan dulu dihitung ulang sekali per barcode bahannya (ratusan kali, berlipat di tiap tingkat),
+     * sampai hitung ulang RP#26011 tidak selesai dalam semenit. Kini sekali per putaran.
+     *
+     * @test
+     */
+    public function a_downstream_repack_is_recalculated_once_not_once_per_barcode(): void
+    {
+        $this->material('B-TDR', 'TDR', 100000);
+        $hulu = $this->repack([['TDR', 'B-TDR', 100]], array_fill(0, 12, ['TDR', 8.0]));
+        $this->lockWithDrylog($hulu);
+
+        $bahan = [];
+        foreach (range(0, 11) as $i) {
+            $bahan[] = ['TDR', 'OUT-'.$hulu->id.'-'.$i, 8.0];
+        }
+        $hilir = $this->repack($bahan, [['TDR', 90.0]]);
+        $this->lockWithDrylog($hilir);
+
+        // Tiap hitung ulang membaca bahan repack-nya satu kali.
+        $dibaca = 0;
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$dibaca, $hilir): void {
+            if (str_starts_with($q->sql, 'select') && preg_match('/from [`"]repack_materials[`"] where [`"]repack_materials[`"]\\.[`"]repack_id[`"] = \\?/', $q->sql) && ($q->bindings[0] ?? null) == $hilir->id) {
+                $dibaca++;
+            }
+        });
+
+        BarcodeCosts::set('B-TDR', 120000.0, 'boning');
+        BarcodeCosts::propagateFrom('B-TDR');
+
+        $this->assertLessThanOrEqual(2, $dibaca, 'Repack hilir dihitung ulang sekali, bukan sekali per barcode.');
+        $this->assertEqualsWithDelta(
+            (float) BarcodeCosts::for('OUT-'.$hulu->id.'-0'),
+            (float) $this->cost($hilir, 0),
+            (float) BarcodeCosts::for('OUT-'.$hulu->id.'-0') * 0.2,
+            'Harga hilir mengikuti harga hulu yang baru.'
+        );
+    }
+
     /** Jumlah nilai hasil + nilai susut (pemeriksaan wajib: = jumlah biaya bahan). */
     private function resultsPlusShrink(Repack $repack): float
     {

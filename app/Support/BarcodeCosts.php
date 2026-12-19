@@ -138,9 +138,15 @@ class BarcodeCosts
                 $changed++;
             }
 
-            foreach ($valued as $barcode) {
-                $changed += self::propagateFrom($barcode);
-            }
+            $changed += self::denganAntrean(function () use ($valued): int {
+                $n = 0;
+
+                foreach ($valued as $barcode) {
+                    $n += self::propagateFrom($barcode);
+                }
+
+                return $n;
+            });
 
             // Susut kirim yang menunggu harga pokok kartonnya dicoba lagi sekarang (Owner, 10 November 2026).
             \App\Services\DeliveryShrinkValuator::revalueAllPending();
@@ -227,6 +233,44 @@ class BarcodeCosts
      * @param  array<int, string>  $visited
      * @return int jumlah turunan yang nilainya berubah
      */
+    /**
+     * Antrean hitung ulang repack turunan. Dulu tiap barcode yang berubah langsung menghitung ulang SELURUH repack yang memakainya,
+     * jadi satu repack dihitung ulang sebanyak barcode bahannya, dan itu berlipat di tiap tingkat (RP#26011, 19 Desember 2026:
+     * lebih dari semenit tanpa selesai). Selama antrean aktif, tiap repack turunan hanya dicatat dan dihitung SEKALI per putaran,
+     * sesudah semua barcode di putaran itu bernilai.
+     *
+     * @var array<int, array{0: int, 1: array<int, string>}>|null
+     */
+    private static ?array $antre = null;
+
+    /** Jalankan $kerja; hitung ulang repack turunan baru dilakukan sesudahnya, sekali per repack per putaran. */
+    public static function denganAntrean(callable $kerja): int
+    {
+        if (self::$antre !== null) {
+            return (int) $kerja();
+        }
+
+        self::$antre = [];
+
+        try {
+            $changed = (int) $kerja();
+
+            for ($putaran = 0; self::$antre !== [] && $putaran < self::MAX_DEPTH; $putaran++) {
+                $giliran = self::$antre;
+                self::$antre = [];
+
+                foreach (Repack::whereIn('id', array_keys($giliran))->where('kunci', true)->get() as $repack) {
+                    [$depth, $visited] = $giliran[$repack->id];
+                    $changed += RepackValuator::recalculate($repack, $depth, $visited);
+                }
+            }
+
+            return $changed;
+        } finally {
+            self::$antre = null;
+        }
+    }
+
     public static function propagateFrom(string $barcode, int $depth = 0, array $visited = []): int
     {
         if ($depth >= self::MAX_DEPTH || in_array($barcode, $visited, true)) {
@@ -259,6 +303,14 @@ class BarcodeCosts
         // repack yang sudah ada di rantai perambatan ini. Tanpa dua penjaga itu hitungannya meledak sampai habis waktu.
         $ownIds = \App\Models\RepackResult::where('barcode', $barcode)->pluck('repack_id');
         $repackIds = $repackIds->diff($ownIds)->reject(fn ($id) => in_array('repack:'.$id, $visited, true));
+
+        if (self::$antre !== null) {
+            foreach ($repackIds as $id) {
+                self::$antre[(int) $id] ??= [$depth, $visited];
+            }
+
+            return $changed;
+        }
 
         foreach (Repack::whereIn('id', $repackIds)->where('kunci', true)->get() as $repack) {
             $changed += RepackValuator::recalculate($repack, $depth, $visited);
