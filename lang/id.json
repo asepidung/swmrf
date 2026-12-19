@@ -2081,5 +2081,7 @@
     "Barcode, product, or qty": "Barcode, barang, atau qty",
     "Total Carcass": "Total Karkas",
     "GR not locked yet": "GR belum dikunci",
-    "The data cannot be confirmed yet, so it cannot be printed. Lock this goods receipt first.": "Data belum bisa dipastikan, jadi belum bisa dicetak. Kunci GR ini dulu."
+    "The data cannot be confirmed yet, so it cannot be printed. Lock this goods receipt first.": "Data belum bisa dipastikan, jadi belum bisa dicetak. Kunci GR ini dulu.",
+    "Yes, I really want a separate new boning": "Ya, saya memang ingin membuat boning baru terpisah",
+    "Warning: boning :batches from this supplier on this date is still open. To add carcasses to it, close this window and use the \"Add Carcass\" button on that boning.": "PERINGATAN: boning :batches dari supplier ini pada tanggal yang sama masih terbuka. Kalau karkas ini mau digabung ke sana, tutup jendela ini lalu pakai tombol \"Tambah Karkas\" (tanda plus) pada boning tersebut."
 }

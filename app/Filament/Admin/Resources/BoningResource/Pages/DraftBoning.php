@@ -74,13 +74,24 @@ class DraftBoning extends Page implements HasTable
                     ->color('primary')
                     ->deselectRecordsAfterCompletion()
                     ->authorize(fn (): bool => auth()->user()?->hasPermission('create_bonings') ?? false)
-                    ->form([
+                    ->form(fn (?Collection $records): array => [
                         Forms\Components\DatePicker::make('boning_date')
                             ->label(__('Boning Date'))
                             ->required()
+                            ->live()
                             ->default(now()),
                         Forms\Components\Textarea::make('note')
                             ->label(__('Note')),
+                        // Peringatan bila boning supplier itu di tanggal yang sama masih terbuka. Tetap bisa lanjut, tetapi harus dicentang.
+                        Forms\Components\Checkbox::make('confirm_new_boning')
+                            ->label(__('Yes, I really want a separate new boning'))
+                            ->helperText(function (Forms\Get $get) use ($records): string {
+                                $batches = implode(', ', Boning::openForSameSupplier($records?->pluck('id')->all() ?? [], $get('boning_date')));
+
+                                return __('Warning: boning :batches from this supplier on this date is still open. To add carcasses to it, close this window and use the "Add Carcass" button on that boning.', ['batches' => $batches]);
+                            })
+                            ->visible(fn (Forms\Get $get): bool => Boning::openForSameSupplier($records?->pluck('id')->all() ?? [], $get('boning_date')) !== [])
+                            ->accepted(),
                     ])
                     ->action(function (Collection $records, array $data) {
                         $ids = $records->pluck('id')->all();
