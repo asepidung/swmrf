@@ -176,6 +176,29 @@ class BoningDraftTest extends TestCase
         $this->assertSame([], $boning->carcasses()->pluck('carcass_id')->all());
     }
 
+    public function test_an_open_boning_of_the_same_supplier_and_date_asks_for_confirmation(): void
+    {
+        $user = $this->user('view_bonings', 'create_bonings');
+        $a = $this->carcass('CC#26101');
+        $b = $this->carcass('CC#26102');
+
+        Livewire::actingAs($user)->test(DraftBoning::class)
+            ->callTableBulkAction('create_boning', collect([$a]), ['boning_date' => '2026-12-19'])
+            ->assertHasNoTableBulkActionErrors();
+        $this->assertSame([Boning::first()->doc_no], Boning::openForSameSupplier([$b->id], '2026-12-19'));
+        $this->assertSame([], Boning::openForSameSupplier([$b->id], '2026-12-20'), 'Tanggal lain tidak diperingatkan.');
+
+        Livewire::actingAs($user)->test(DraftBoning::class)
+            ->callTableBulkAction('create_boning', collect([$b]), ['boning_date' => '2026-12-19'])
+            ->assertHasTableBulkActionErrors(['confirm_new_boning']);
+        $this->assertSame(1, Boning::count());
+
+        Livewire::actingAs($user)->test(DraftBoning::class)
+            ->callTableBulkAction('create_boning', collect([$b]), ['boning_date' => '2026-12-19', 'confirm_new_boning' => true])
+            ->assertHasNoTableBulkActionErrors();
+        $this->assertSame(2, Boning::count());
+    }
+
     public function test_the_draft_page_needs_the_create_permission(): void
     {
         Livewire::actingAs($this->user('view_bonings'))->test(DraftBoning::class)->assertForbidden();

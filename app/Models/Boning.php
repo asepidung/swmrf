@@ -192,6 +192,36 @@ class Boning extends Model
      * @throws \RuntimeException
      */
     /**
+     * Boning yang masih terbuka pada tanggal itu untuk supplier karkas yang dipilih. Dipakai Draft Boning untuk mengingatkan bahwa
+     * karkasnya mungkin seharusnya DITAMBAHKAN ke boning itu (dua kejadian boning terpisah: 16 dan 19 Desember 2026).
+     *
+     * @param  array<int, int>  $carcassIds
+     * @return array<int, string>  nomor batch
+     */
+    public static function openForSameSupplier(array $carcassIds, mixed $date): array
+    {
+        if ($carcassIds === [] || blank($date)) {
+            return [];
+        }
+
+        $suppliers = Carcass::with('weighing.receiving')->findMany($carcassIds)
+            ->map(fn (Carcass $carcass) => $carcass->weighing?->receiving?->supplier_id)
+            ->filter()->unique()->values();
+
+        if ($suppliers->isEmpty()) {
+            return [];
+        }
+
+        return static::query()
+            ->where('kunci', false)
+            ->whereDate('boning_date', \Illuminate\Support\Carbon::parse($date)->toDateString())
+            ->whereHas('carcasses.carcass.weighing.receiving', fn ($q) => $q->whereIn('supplier_id', $suppliers))
+            ->orderBy('doc_no')
+            ->pluck('doc_no')
+            ->all();
+    }
+
+    /**
      * Menambah karkas ke boning yang belum dikunci, walau sudah berisi label (Ayah, 16 Desember 2026): pemotongan yang
      * karkasnya dipecah (mis. 30 + 20 ekor) tetap jadi SATU boning, dan yang 30 bisa dilabel serta di-tally lebih dulu.
      * Hanya karkas yang masih menunggu di Draft Boning.

@@ -7999,3 +7999,6 @@ Di Labeling Boning, hasil Repack, dan Labeling GR Beef tidak boleh ada cetak ula
 
 ## Hitung ulang repack turunan lewat antrean (19 Desember 2026)
 Dulu tiap barcode hasil yang berubah langsung menghitung ulang seluruh repack yang memakainya, jadi satu repack dihitung ulang sebanyak barcode bahannya dan berlipat di tiap tingkat (hitung ulang RP#26011 tidak selesai dalam semenit). Kini `BarcodeCosts::denganAntrean()` mencatat repack turunan dan menghitungnya sekali per putaran (maksimal `MAX_DEPTH` putaran). Pemanggil baru yang menilai banyak barcode sekaligus sebaiknya membungkus kerjanya dengan `denganAntrean()`.
+
+## Peringatan boning ganda di Draft Boning (19 Desember 2026)
+Bila masih ada boning terbuka dari supplier yang sama pada tanggal yang sama, "Buat Boning" menampilkan peringatan dan mewajibkan centang sebelum membuat boning baru (tidak memblokir). Arahannya memakai "Tambah Karkas". Latar: dua kali user membuat boning terpisah (16 dan 19 Desember).
