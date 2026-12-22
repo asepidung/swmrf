@@ -110,6 +110,25 @@ class MaterialRequisitionPerPcsTest extends TestCase
     }
 
     /** @test */
+    public function the_request_print_shows_a_per_pcs_row_in_pcs(): void
+    {
+        $this->buat('3.500', '7.900')->assertHasNoFormErrors();
+        $this->buat('2', '158.000', 'unit')->assertHasNoFormErrors();
+        [$perPcs, $perIkat] = MaterialRequisition::orderBy('id')->get();
+
+        $html = $this->actingAs($this->user)->get(route('print.material-request', ['id' => $perPcs->id]))->assertSuccessful()->getContent();
+        $this->assertStringContainsString('3.500 PCS', $html);
+        $this->assertStringContainsString('7.900', $html);
+        $this->assertStringNotContainsString('158.000', $html, 'Harga satuan beli tidak dicetak.');
+        $this->assertStringContainsString('27.650.000', $html, 'Jumlahnya tetap sama.');
+
+        $html = $this->actingAs($this->user)->get(route('print.material-request', ['id' => $perIkat->id]))->assertSuccessful()->getContent();
+        $this->assertStringContainsString('158.000', $html);
+        $this->assertStringContainsString('2 IKAT', $html, 'Satuan selalu dicetak.');
+        $this->assertStringNotContainsString(' PCS</td>', $html);
+    }
+
+    /** @test */
     public function the_po_print_shows_a_per_pcs_row_in_pcs(): void
     {
         $this->buat('3.500', '7.900')->assertHasNoFormErrors();
