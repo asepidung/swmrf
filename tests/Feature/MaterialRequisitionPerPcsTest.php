@@ -129,6 +129,27 @@ class MaterialRequisitionPerPcsTest extends TestCase
     }
 
     /** @test */
+    public function the_detail_list_and_its_pdf_follow_pcs_and_always_show_the_unit(): void
+    {
+        $this->buat('3.500', '7.900')->assertHasNoFormErrors();
+        $this->buat('2', '158.000', 'unit')->assertHasNoFormErrors();
+        $baris = \App\Models\MaterialRequisitionItem::with(['material.unit', 'requisition'])->orderBy('id')->get();
+
+        $html = view('exports.material-requisition-details-pdf', ['records' => $baris])->render();
+        $this->assertStringContainsString('3.500 PCS', $html);
+        $this->assertStringContainsString('7.900', $html);
+        $this->assertStringContainsString('2 IKAT', $html);
+        $this->assertStringContainsString('158.000', $html);
+        $this->assertStringNotContainsString('175 ', $html, 'Jumlah satuan beli baris per pcs tidak dicetak.');
+
+        Livewire::actingAs($this->user)
+            ->test(\App\Filament\Admin\Resources\MaterialRequisitionResource\Pages\ListMaterialRequisitionDetails::class)
+            ->assertTableColumnFormattedStateSet('qty', '3.500 PCS', $baris[0])
+            ->assertTableColumnFormattedStateSet('price', '7.900', $baris[0])
+            ->assertTableColumnFormattedStateSet('qty', '2 IKAT', $baris[1]);
+    }
+
+    /** @test */
     public function the_po_print_shows_a_per_pcs_row_in_pcs(): void
     {
         $this->buat('3.500', '7.900')->assertHasNoFormErrors();
