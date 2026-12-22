@@ -38,8 +38,8 @@
                 <td>{{ optional($record->requisition)->document_number ?? '-' }}</td>
                 <td>{{ optional(optional($record->requisition)->supplier)->name ?? '-' }}</td>
                 <td>{{ optional($record->material)->name ?? '-' }}</td>
-                <td class="text-right">{{ number_format($record->qty, 0, ',', '.') }}</td>
-                <td class="text-right">{{ number_format($record->price, 0, ',', '.') }}</td>
+                <td class="text-right">{{ number_format($record->qtyTampil(), 0, ',', '.') }} {{ $record->satuanTampil() }}</td>
+                <td class="text-right">{{ number_format($record->hargaTampil(), 0, ',', '.') }}</td>
                 <td>{{ optional($record->requisition)->status ?? '-' }}</td>
                 <td>{{ optional(optional($record->requisition)->user)->name ?? '-' }}</td>
                 <td>{{ $record->note ?? '-' }}</td>

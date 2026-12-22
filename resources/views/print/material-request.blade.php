@@ -247,14 +247,8 @@
                     <td class="center">{{ $index + 1 }}</td>
                     <td>{{ $item->material->name ?? '-' }}</td>
                     {{-- Baris yang diisi per pcs dicetak per pcs (jumlah dan harga satuan), bukan dalam satuan beli. --}}
-                    @php
-                        $perPcs = $item->dipesanPerPcs();
-                        // Satuan selalu dicetak; KARTON dicetak sebagai IKAT, sama seperti cetak PO (keputusan Ayah).
-                        $satuan = strtoupper(trim((string) ($item->material->unit->name ?? '')));
-                        $satuan = $perPcs ? 'PCS' : ($satuan === 'KARTON' ? 'IKAT' : $satuan);
-                    @endphp
-                    <td class="num right">{{ number_format($perPcs ? $item->pcs_qty : $item->qty, 0, ',', '.') }} {{ $satuan }}</td>
-                    <td class="num right">{{ number_format($perPcs ? $item->pcs_price : $item->price, 0, ',', '.') }}</td>
+                    <td class="num right">{{ number_format($item->qtyTampil(), 0, ',', '.') }} {{ $item->satuanTampil() }}</td>
+                    <td class="num right">{{ number_format($item->hargaTampil(), 0, ',', '.') }}</td>
                     <td class="num right">{{ number_format($item->qty * $item->price, 0, ',', '.') }}</td>
                 </tr>
                 @empty

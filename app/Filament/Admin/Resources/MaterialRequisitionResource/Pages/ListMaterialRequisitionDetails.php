@@ -56,11 +56,11 @@ class ListMaterialRequisitionDetails extends Page implements HasTable
                     ->searchable(),
                 Tables\Columns\TextColumn::make('qty')
                     ->label(__('Qty'))
-                    ->numeric()
+                    ->formatStateUsing(fn ($state, \App\Models\MaterialRequisitionItem $record): string => number_format($record->qtyTampil(), 0, ',', '.').' '.$record->satuanTampil())
                     ->sortable(),
                 Tables\Columns\TextColumn::make('price')
                     ->label(__('Price (Rp)'))
-                    ->numeric()
+                    ->formatStateUsing(fn ($state, \App\Models\MaterialRequisitionItem $record): string => number_format($record->hargaTampil(), 0, ',', '.'))
                     ->sortable(),
                 Tables\Columns\TextColumn::make('requisition.status')
                     ->label(__('Status'))
@@ -148,15 +148,16 @@ class ListMaterialRequisitionDetails extends Page implements HasTable
                             return response()->streamDownload(function () use ($records) {
                                 $writer = new \OpenSpout\Writer\XLSX\Writer();
                                 $writer->openToFile('php://output');
-                                $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues(['Request Date', 'No Request', 'Supplier', 'Item Name', 'Qty', 'Price', 'Status', 'User']));
+                                $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues(['Request Date', 'No Request', 'Supplier', 'Item Name', 'Qty', 'Unit', 'Price', 'Status', 'User']));
                                 foreach ($records as $record) {
                                     $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues([
                                         $record->requisition->created_at ? $record->requisition->created_at->format('Y-m-d') : '',
                                         $record->requisition->document_number ?? '',
                                         $record->requisition->supplier->name ?? '',
                                         $record->material->name ?? '',
-                                        (string) $record->qty,
-                                        (string) $record->price,
+                                        (string) $record->qtyTampil(),
+                                        $record->satuanTampil(),
+                                        (string) $record->hargaTampil(),
                                         $record->requisition->status ?? '',
                                         $record->requisition->user->name ?? '',
                                     ]));
@@ -188,15 +189,16 @@ class ListMaterialRequisitionDetails extends Page implements HasTable
                             return response()->streamDownload(function () use ($records) {
                                 $writer = new \OpenSpout\Writer\XLSX\Writer();
                                 $writer->openToFile('php://output');
-                                $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues(['Request Date', 'No Request', 'Supplier', 'Item Name', 'Qty', 'Price', 'Status', 'User']));
+                                $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues(['Request Date', 'No Request', 'Supplier', 'Item Name', 'Qty', 'Unit', 'Price', 'Status', 'User']));
                                 foreach ($records as $record) {
                                     $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues([
                                         $record->requisition->created_at ? $record->requisition->created_at->format('Y-m-d') : '',
                                         $record->requisition->document_number ?? '',
                                         $record->requisition->supplier->name ?? '',
                                         $record->material->name ?? '',
-                                        (string) $record->qty,
-                                        (string) $record->price,
+                                        (string) $record->qtyTampil(),
+                                        $record->satuanTampil(),
+                                        (string) $record->hargaTampil(),
                                         $record->requisition->status ?? '',
                                         $record->requisition->user->name ?? '',
                                     ]));
