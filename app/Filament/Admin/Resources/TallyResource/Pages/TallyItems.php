@@ -98,6 +98,12 @@ class TallyItems extends Page implements HasTable
                 Tables\Columns\TextColumn::make('warehouse.code')->label(__('Warehouse')),
                 Tables\Columns\TextColumn::make('grade.name')->formatStateUsing(fn ($state) => \App\Models\Grade::initial($state))->label(__('Grade')),
                 Tables\Columns\TextColumn::make('weight')->label(__('Weight'))->numeric(2, ',', '.')->alignEnd()->sortable()
+                    // Cari berat persis ("8,56" atau "8.56"); bukan angka biasa -> kolom ini tidak ikut mencari.
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        $angka = str_replace(',', '.', trim($search));
+
+                        return is_numeric($angka) ? $query->where('weight', (float) $angka) : $query->whereRaw('1 = 0');
+                    })
                     ->summarize(Tables\Columns\Summarizers\Sum::make()->label(__('Total'))->numeric(2, ',', '.')),
                 Tables\Columns\TextColumn::make('qty_pcs')->label(__('Pcs'))->alignEnd()->placeholder('-'),
                 Tables\Columns\TextColumn::make('pack_date')->label(__('POD'))->date('d-M-Y')->sortable(),
