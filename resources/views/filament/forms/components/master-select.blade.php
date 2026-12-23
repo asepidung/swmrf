@@ -83,10 +83,12 @@
                                 return await (window.swmMasterSelect?.labels($wire, @js($statePath), @js($dependsOn)) ?? $wire.getFormSelectOptionLabels(@js($statePath)))
                             },
                             getOptionsUsing: async () => {
-                                return await (window.swmMasterSelect?.options($wire, @js($statePath), @js($hasDynamicDisabledOptions()), @js($dependsOn), $root) ?? $wire.getFormSelectOptions(@js($statePath)))
+                                const hasil = await (window.swmMasterSelect?.options($wire, @js($statePath), @js($hasDynamicDisabledOptions()), @js($dependsOn), $root) ?? $wire.getFormSelectOptions(@js($statePath)))
+                                return @js($isMultiple()) ? (window.swmMasterSelect?.urut?.($wire, @js($statePath), hasil, @js($dependsOn)) ?? hasil) : hasil
                             },
                             getSearchResultsUsing: async (search) => {
-                                return await (window.swmMasterSelect?.search($wire, @js($statePath), search, @js($hasDynamicDisabledOptions()), @js($dependsOn)) ?? $wire.getFormSelectSearchResults(@js($statePath), search))
+                                const hasil = await (window.swmMasterSelect?.search($wire, @js($statePath), search, @js($hasDynamicDisabledOptions()), @js($dependsOn)) ?? $wire.getFormSelectSearchResults(@js($statePath), search))
+                                return @js($isMultiple()) ? (window.swmMasterSelect?.urut?.($wire, @js($statePath), hasil, @js($dependsOn)) ?? hasil) : hasil
                             },
                             isAutofocused: @js($isAutofocused()),
                             isMultiple: @js($isMultiple()),
