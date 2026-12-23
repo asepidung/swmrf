@@ -8002,3 +8002,6 @@ Dulu tiap barcode hasil yang berubah langsung menghitung ulang seluruh repack ya
 
 ## Peringatan boning ganda di Draft Boning (19 Desember 2026)
 Bila masih ada boning terbuka dari supplier yang sama pada tanggal yang sama, "Buat Boning" menampilkan peringatan dan mewajibkan centang sebelum membuat boning baru (tidak memblokir). Arahannya memakai "Tambah Karkas". Latar: dua kali user membuat boning terpisah (16 dan 19 Desember).
+
+## Urutan pilihan ganda master select (23 Desember 2026)
+Pilihan ganda (mis. Add Products di Sales Order) kini mengikuti urutan klik. Dulu Choices.js menyusun ulang yang terpilih menurut abjad tiap daftar dibangun ulang (dropdown dibuka/mengetik), sehingga baris yang dibuat ikut abjad. `swmMasterSelect.urut` (master-select-script) menaruh yang terpilih di depan menurut urutan state; dipakai oleh `master-select.blade.php` untuk field `multiple`.

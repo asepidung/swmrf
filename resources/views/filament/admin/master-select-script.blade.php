@@ -57,7 +57,26 @@
             return daftar.map((p) => ({ ...p, disabled: dipakai.has(String(p.value)) }));
         };
 
+        // Pilihan ganda: yang sudah dipilih ditaruh DI DEPAN menurut urutan pilihnya. Choices.js menyusun ulang yang terpilih
+        // menurut urutan daftar (abjad) tiap daftar dibangun ulang (dropdown dibuka, mengetik), padahal urutan pilihan
+        // menentukan urutan baris yang dibuat (23 Desember 2026).
+        const urutPilihan = ($wire, path, hasil, gantung) => {
+            const state = $wire.$get(path);
+            if (! Array.isArray(hasil) || ! state || typeof state !== 'object') return hasil;
+            const nilai = Object.values(state).map(String);
+            if (! nilai.length) return hasil;
+
+            const cache = new Map((isi($wire, path, gantung).daftar ?? []).map((p) => [String(p.value), p]));
+            const peta = new Map(hasil.filter((p) => p && p.value !== undefined).map((p) => [String(p.value), p]));
+            const depan = nilai.map((n) => peta.get(n) ?? (cache.has(n) ? { ...cache.get(n), disabled: false } : null));
+            if (depan.some((p) => p === null)) return hasil;
+
+            return [...depan, ...hasil.filter((p) => ! (p && p.value !== undefined && nilai.includes(String(p.value))))];
+        };
+
         return {
+            urut: urutPilihan,
+
             warm: ($wire, path, gantung) => {
                 const s = isi($wire, path, gantung);
                 if (! s.daftar && ! s.memuat) muat($wire, path, gantung);
