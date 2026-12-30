@@ -21,6 +21,23 @@ return [
     'entries' => [
 
         [
+            'version' => '2.5.0',
+            'date' => '2026-12-30',
+            'kind' => 'modul',
+            'title' => 'Perbaikan boning, pencarian berat, dan cetak Material Request',
+            'items' => [
+                'Draft Boning: muncul peringatan bila boning supplier yang sama di tanggal yang sama masih terbuka. Pakai Tambah Karkas untuk menggabungkan.',
+                'Edit Boning: tanggal boning bisa dibetulkan walau sudah ada label, selama belum dikunci.',
+                'Sales Order: baris produk dibuat sesuai urutan produk yang dipilih di Add Products.',
+                'Detail Tally dan Stok Beef per barang: bisa cari berdasarkan berat.',
+                'Material Request: cetak dan rincian mengikuti pcs, dan satuan selalu tertulis.',
+                'Karkas: total sapi dan ringkasan hasil lebih rapi.',
+                'GR Beef: tombol print memberi keterangan bila GR belum dikunci.',
+                'Log Aktivitas: bisa cari lewat nomor dokumen (DO, SO, Invoice, dan lainnya).',
+            ],
+        ],
+
+        [
             'version' => '2.4.0',
             'date' => '2026-12-17',
             'kind' => 'modul',
