@@ -18,13 +18,16 @@ class EditBoning extends EditRecord
         abort_if($this->getRecord()->kunci, 403, 'Data has been locked.');
     }
 
-    /** Tab lama tidak boleh menyimpan sesudah boning dikunci atau sudah berisi label (ED-01). */
+    /**
+     * Tab lama tidak boleh menyimpan sesudah boning dikunci (ED-01). Boning yang sudah berisi label tetap boleh diedit
+     * (tanggal dan catatan; karkasnya tidak bisa diubah di sini), 30 Desember 2026: tanggal boning salah input harus bisa dibetulkan.
+     */
     protected function beforeSave(): void
     {
         $boning = Boning::query()->whereKey($this->getRecord()->getKey())->lockForUpdate()->first();
 
-        if (! $boning || $boning->kunci || $boning->items()->exists()) {
-            Notification::make()->title(__('This boning is locked or already has labels, so it cannot be saved.'))->danger()->send();
+        if (! $boning || $boning->kunci) {
+            Notification::make()->title(__('This boning is locked, so it cannot be saved.'))->danger()->send();
             $this->halt();
         }
     }
@@ -45,7 +48,7 @@ class EditBoning extends EditRecord
     {
         return [
             $this->getSaveFormAction()
-                ->hidden(fn () => $this->getRecord()->kunci == 1 || $this->getRecord()->items()->exists()),
+                ->hidden(fn () => $this->getRecord()->kunci == 1),
         ];
     }
 
