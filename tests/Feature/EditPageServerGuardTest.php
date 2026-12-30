@@ -47,6 +47,26 @@ class EditPageServerGuardTest extends TestCase
     }
 
     /** @test */
+    public function a_boning_that_already_has_labels_can_still_have_its_date_corrected_until_it_is_locked(): void
+    {
+        $boning = Boning::create(['boning_date' => '2026-12-29', 'note' => 'ASLI', 'created_by' => $this->user->id]);
+        \App\Models\BoningItem::create([
+            'boning_id' => $boning->id, 'product_id' => \App\Models\Product::create(['name' => 'RUMP', 'code' => 'MT002', 'category_id' => \App\Models\ProductCategory::create(['name' => 'MEAT', 'prefix' => 1, 'is_active' => true])->id, 'structure_type' => 'main', 'is_active' => true])->id,
+            'warehouse_id' => \App\Models\Warehouse::create(['code' => 'JGL', 'name' => 'JONGGOL', 'is_active' => true])->id,
+            'grade_id' => \App\Models\Grade::create(['name' => 'CHILL', 'is_active' => true])->id,
+            'weight' => 10, 'qty_pcs' => 1, 'pack_date' => '2026-12-29', 'barcode' => 'BC-ED-1', 'batch_no' => $boning->doc_no, 'created_by' => $this->user->id,
+        ]);
+
+        Livewire::test(EditBoning::class, ['record' => $boning->getRouteKey()])
+            ->assertActionHidden('delete')
+            ->set('data.boning_date', '2026-12-30')
+            ->call('save');
+
+        $this->assertSame('2026-12-30', $boning->fresh()->boning_date->toDateString());
+        $this->assertSame('2026-12-29', $boning->items()->first()->pack_date->toDateString(), 'Tanggal pack label tidak ikut berubah.');
+    }
+
+    /** @test */
     public function a_delivery_order_tab_opened_while_ready_cannot_save_after_it_moved_on(): void
     {
         $segment = CustomerSegment::create(['name' => 'SEG', 'is_active' => true]);
