@@ -49,6 +49,8 @@ class ActivityLogResource extends Resource
         // Dokumen yang nomornya ada di tabel lain, atau tidak punya nomor sendiri (permintaan Owner, 2 November 2026:
         // kolom Target dulu banyak berisi angka id yang tidak terbaca).
         $turunan = match (true) {
+            // Invoice juga menyimpan nomor DO-nya; yang ditampilkan nomor invoicenya sendiri.
+            $subject instanceof \App\Models\Invoice => $subject->invoice_number,
             $subject instanceof \App\Models\Receivable => $subject->invoice?->invoice_number,
             $subject instanceof \App\Models\RepackValuation => $subject->repack?->doc_no,
             $subject instanceof \App\Models\SalesOrderItem => trim(($subject->salesOrder?->so_number ?? '').' · '.($subject->product?->name ?? ''), ' ·'),

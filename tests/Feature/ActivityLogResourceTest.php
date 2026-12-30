@@ -122,6 +122,9 @@ class ActivityLogResourceTest extends TestCase
 
         $this->assertSame('SWM-SO#260077', \App\Filament\Admin\Resources\ActivityLogResource::getSubjectLabelFromRecord($log(\App\Models\SalesOrder::class, $so->id)));
 
+        // Invoice menyimpan nomor DO-nya juga; yang tampil nomor invoice.
+        $this->assertSame('SWM-INV#260246', \App\Filament\Admin\Resources\ActivityLogResource::getSubjectLabel((new \App\Models\Invoice)->forceFill(['invoice_number' => 'SWM-INV#260246', 'delivery_order_number' => 'SWM-DO#260247'])));
+
         // Stok yang sudah terhapus permanen: nomornya diambil dari isi log, bukan id.
         $this->assertSame(
             'BC-HAPUS-1',
