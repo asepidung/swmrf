@@ -49,6 +49,16 @@ class BeefStockDetailExportTest extends TestCase
     }
 
     /** @test */
+    public function the_search_box_finds_a_carton_by_its_weight(): void
+    {
+        $this->halaman()->searchTable('4,25')->assertCountTableRecords(1)
+            ->searchTable('4.25')->assertCountTableRecords(1)
+            ->searchTable('10,5')->assertCountTableRecords(1)
+            ->searchTable('BC-EXP-1')->assertCountTableRecords(1)
+            ->searchTable('99,99')->assertCountTableRecords(0);
+    }
+
+    /** @test */
     public function the_detail_page_offers_excel_and_pdf(): void
     {
         $this->halaman()

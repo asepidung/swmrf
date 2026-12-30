@@ -55,6 +55,12 @@ class BeefStocksRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('weight')
                     ->label(__('Weight (Kg)'))
                     ->alignRight()
+                    // Cari berat persis ("2,24" atau "2.24"); bukan angka -> kolom ini tidak ikut mencari.
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        $angka = str_replace(',', '.', trim($search));
+
+                        return is_numeric($angka) ? $query->where('weight', (float) $angka) : $query->whereRaw('1 = 0');
+                    })
                     ->formatStateUsing(fn ($state) => number_format((float) $state, 2, '.', ',')),
 
                 Tables\Columns\TextColumn::make('qty_pcs')
