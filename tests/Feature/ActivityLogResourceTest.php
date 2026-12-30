@@ -139,6 +139,24 @@ class ActivityLogResourceTest extends TestCase
         );
     }
 
+    /** Kotak cari menemukan log lewat NOMOR dokumennya (Surat Jalan, SO, Invoice, dst.), bukan hanya data master (30 Desember 2026). */
+    public function test_the_search_box_finds_a_log_by_the_document_number_of_its_subject(): void
+    {
+        $so = \App\Models\SalesOrder::forceCreate([
+            'so_number' => 'SWM-SO#260077', 'customer_id' => \App\Models\Customer::create([
+                'name' => 'PELANGGAN UJI', 'customer_segment_id' => \App\Models\CustomerSegment::create(['name' => 'RETAIL', 'is_active' => true])->id,
+                'address' => 'Jakarta', 'pic' => 'A', 'phone' => '0812', 'top' => 0, 'invoice_exchange' => false,
+            ])->id, 'delivery_date' => now()->toDateString(), 'status' => 'ready', 'created_by' => $this->user->id,
+        ]);
+        $log = Activity::create(['log_name' => 'default', 'description' => 'updated', 'subject_type' => \App\Models\SalesOrder::class, 'subject_id' => $so->id, 'properties' => []]);
+
+        Livewire::test(ListActivityLogs::class)
+            ->searchTable('260077')
+            ->assertCanSeeTableRecords([$log])
+            ->searchTable('TIDAKADA999')
+            ->assertCanNotSeeTableRecords([$log]);
+    }
+
     /**
      * Pengeluaran memakai nomornya, bukan id; dan baris item dokumen tidak lagi menulis log sendiri (Owner, 3 November 2026:
      * detail cukup di dokumen induknya).

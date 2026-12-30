@@ -75,6 +75,34 @@ class ActivityLogResource extends Resource
         return (string) $subject->getKey();
     }
 
+    /** Kolom nomor/nama yang dicari tiap jenis data (sama dengan yang dipakai kolom Target). */
+    private const KOLOM_LABEL = ['weighing_number', 'expense_number', 'return_number', 'plan_number', 'mutation_number', 'costing_number', 'payment_number', 'document_number', 'receiving_number', 'doc_no', 'so_number', 'tally_number', 'delivery_order_number', 'receipt_number', 'invoice_number', 'po_number', 'carcass_number', 'cow_number', 'rfid_tag', 'name', 'username', 'bank_name', 'account_number', 'title', 'initial'];
+
+    /**
+     * @return array<class-string<Model>, array<int, string>>  jenis data yang ada di log => kolom yang dicari
+     */
+    public static function kolomCariPerJenis(): array
+    {
+        return \Illuminate\Support\Facades\Cache::remember('activity_log.kolom_cari', 600, function (): array {
+            $hasil = [];
+
+            foreach (\Spatie\Activitylog\Models\Activity::query()->whereNotNull('subject_type')->distinct()->pluck('subject_type') as $type) {
+                if (! is_string($type) || ! class_exists($type) || ! is_subclass_of($type, Model::class)) {
+                    continue;
+                }
+
+                $tabel = (new $type)->getTable();
+                $kolom = array_values(array_filter(self::KOLOM_LABEL, fn (string $k): bool => \Illuminate\Support\Facades\Schema::hasColumn($tabel, $k)));
+
+                if ($kolom !== []) {
+                    $hasil[$type] = $kolom;
+                }
+            }
+
+            return $hasil;
+        });
+    }
+
     public static function getSubjectLabelFromRecord($record): ?string
     {
         if (!$record) {
@@ -266,45 +294,28 @@ class ActivityLogResource extends Resource
                     ->label(__('Target / Document No'))
                     ->getStateUsing(fn ($record) => static::getSubjectLabelFromRecord($record))
                     ->searchable(query: function (Builder $query, string $search): Builder {
-                        return $query->where(function ($q) use ($search) {
-                            $q->where('subject_id', 'like', "%{$search}%")
-                              ->orWhereHasMorph('subject', [
-                                  \App\Models\CattleReceiving::class,
-                                  \App\Models\PurchaseCattle::class,
-                                  \App\Models\Supplier::class,
-                                  \App\Models\User::class,
-                                  \App\Models\Customer::class,
-                                  \App\Models\CustomerGroup::class,
-                                  \App\Models\CustomerSegment::class,
-                                  \App\Models\BankAccount::class,
-                                  \App\Models\Product::class,
-                                  \App\Models\ProductCategory::class,
-                                  \App\Models\Material::class,
-                                  \App\Models\MaterialCategory::class,
-                                  \App\Models\MaterialUnit::class,
-                                  \App\Models\CattleClass::class,
-                              ], function (Builder $morphQuery, string $type) use ($search) {
-                                  if (in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses_recursive($type))) {
-                                      $morphQuery->withTrashed();
-                                  }
-                                  
-                                  if ($type === \App\Models\CattleReceiving::class) {
-                                      $morphQuery->where('receiving_number', 'like', "%{$search}%")
-                                                 ->orWhere('doc_no', 'like', "%{$search}%");
-                                  } elseif ($type === \App\Models\PurchaseCattle::class) {
-                                      $morphQuery->where('document_number', 'like', "%{$search}%");
-                                  } elseif ($type === \App\Models\BankAccount::class) {
-                                      $morphQuery->where('bank_name', 'like', "%{$search}%")
-                                                 ->orWhere('account_number', 'like', "%{$search}%")
-                                                 ->orWhere('initial', 'like', "%{$search}%");
-                                  } elseif ($type === \App\Models\User::class) {
-                                      $morphQuery->where('name', 'like', "%{$search}%")
-                                                 ->orWhere('username', 'like', "%{$search}%");
-                                  } else {
-                                      // All other common models have a 'name' field
-                                      $morphQuery->where('name', 'like', "%{$search}%");
-                                  }
-                              });
+                        // Semua jenis data yang pernah tercatat dicari lewat nomor dokumen/namanya (30 Desember 2026: nomor Surat Jalan,
+                        // SO, Invoice dan sebagainya dulu tidak ketemu karena daftarnya hanya data master).
+                        $kolomPerJenis = static::kolomCariPerJenis();
+
+                        return $query->where(function ($q) use ($search, $kolomPerJenis) {
+                            $q->where('subject_id', 'like', "%{$search}%");
+
+                            if ($kolomPerJenis === []) {
+                                return;
+                            }
+
+                            $q->orWhereHasMorph('subject', array_keys($kolomPerJenis), function (Builder $morphQuery, string $type) use ($search, $kolomPerJenis) {
+                                if (in_array(\Illuminate\Database\Eloquent\SoftDeletes::class, class_uses_recursive($type))) {
+                                    $morphQuery->withTrashed();
+                                }
+
+                                $morphQuery->where(function (Builder $cari) use ($search, $kolomPerJenis, $type): void {
+                                    foreach ($kolomPerJenis[$type] as $kolom) {
+                                        $cari->orWhere($kolom, 'like', "%{$search}%");
+                                    }
+                                });
+                            });
                         });
                     }),
             ])
